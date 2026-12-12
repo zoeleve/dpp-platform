@@ -9,6 +9,7 @@ from app.db.database_postgre import get_db
 from app.models.dpp import DPP
 from app.models.user import User
 from app.utils.jwt_handler import get_current_active_user
+from app.utils.dpp_access import ensure_can_view
 
 router = APIRouter(prefix="/dpp/export", tags=["DPP Export"])
 
@@ -24,6 +25,7 @@ async def export_dpp(
     # 2. Check if it exists
     if not dpp_record:
         raise HTTPException(status_code=404, detail="DPP not found")
+    ensure_can_view(dpp_record, current_user)
     
     # 3. Return the data (Here you can convert it to PDF/JSON)
     return {
@@ -43,6 +45,7 @@ async def export_dpp_pdf(
     # 2. Check if it exists
     if not dpp_record:
         raise HTTPException(status_code=404, detail="DPP not found")
+    ensure_can_view(dpp_record, current_user)
 
     # 3. Generate PDF
     buffer = BytesIO()

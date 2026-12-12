@@ -18,6 +18,8 @@ from app.models.user import User
 from app.schemas.dpp import DPPBase
 from app.utils.generic_extractor import auto_extract_fields
 from app.utils.jwt_handler import get_current_active_user
+from app.utils.dpp_access import ensure_can_view
+from app.configs.roles import Role
 
 
 # --- Logging Configuration to reduce noise ---
@@ -37,16 +39,39 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR = Path("uploads/static")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
+
+def has_static_folder(dpp_uuid: str) -> bool:
+    """True if extracted files are stored under this name."""
+    return bool(dpp_uuid) and os.path.exists(STATIC_DIR / dpp_uuid)
+
 @router.get("/static/{dpp_uuid}/{file_path:path}")
 async def get_static_file(
     dpp_uuid: str,
     file_path: str,
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
     """Serves static files (images, documents) extracted from AASX."""
-    file_location = (STATIC_DIR / dpp_uuid / file_path).resolve()
-    if not file_location.is_relative_to(STATIC_DIR.resolve()):
+    static_root = STATIC_DIR.resolve()
+    dpp_dir = (static_root / dpp_uuid).resolve()
+    file_location = (dpp_dir / file_path).resolve()
+    # The file must stay inside the folder we authorize below. The name check rejects
+    # aliases of another folder ("..", or different casing / trailing dots on Windows).
+    if (
+        dpp_dir.parent != static_root
+        or dpp_dir.name != dpp_uuid
+        or not file_location.is_relative_to(dpp_dir)
+    ):
         raise HTTPException(status_code=400, detail="Invalid file path")
+
+    # Admins can also read folders whose DPP was deleted or renamed
+    if current_user.role != Role.ADMIN:
+        result = await db.execute(select(DPP).where(DPP.dpp_uuid == dpp_uuid))
+        dpp = result.scalar_one_or_none()
+        if not dpp:
+            raise HTTPException(status_code=404, detail="File not found")
+        ensure_can_view(dpp, current_user)
+
     if not file_location.exists() or not file_location.is_file():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(file_location)

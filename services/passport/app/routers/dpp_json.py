@@ -18,6 +18,8 @@ from app.schemas.dpp import (
     SearchMode
 )
 from app.utils.jwt_handler import get_current_active_user
+from app.utils.dpp_access import ensure_can_view
+from app.routers.dpp_file import has_static_folder
 from app.utils.dpp_search_engine import search_dpps
 from app.utils.rdf_converter import convert_dpp_to_rdf
 from app.utils.sparql_client import update_fuseki_graph
@@ -99,6 +101,13 @@ async def create_dpp(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"A DPP with Product ID '{dpp_uuid}' already exists."
         )
+
+    # A leftover file folder (deleted DPP) must not be claimable by a new DPP
+    if has_static_folder(dpp_uuid):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Product ID '{dpp_uuid}' is reserved."
+        )
     
     # The rest of the data goes into the JSONB column
     new_dpp = DPP(
@@ -129,11 +138,8 @@ async def get_dpp(
     dpp = await db.get(DPP, dpp_id)
     if not dpp:
         raise HTTPException(status_code=404, detail="DPP not found")
-    
-    # Access Control: Admin can see everything, others check ownership/published status
-    if current_user.role != Role.ADMIN:
-        if not dpp.is_published and dpp.owner_id != current_user.id:
-            raise HTTPException(status_code=403, detail="Not authorized to view this unpublished DPP")
+
+    ensure_can_view(dpp, current_user)
 
     return to_dpp_response(dpp, current_user)
 
@@ -163,6 +169,17 @@ async def update_dpp(
         new_uuid = update_dict.pop("product_id")
         # Check if the new UUID already exists (and it's not the current DPP)
         if new_uuid != dpp.dpp_uuid:
+            # File access is resolved by dpp_uuid == folder name, so both must stay in step
+            if has_static_folder(dpp.dpp_uuid):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="The Product ID of a DPP with imported files cannot be changed."
+                )
+            if has_static_folder(new_uuid):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Product ID '{new_uuid}' is reserved."
+                )
             existing_dpp = await db.execute(select(DPP).where(DPP.dpp_uuid == new_uuid))
             if existing_dpp.scalar_one_or_none():
                 raise HTTPException(
