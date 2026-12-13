@@ -126,6 +126,8 @@ export const removeDPPComponent = (dpp_id, link_id) => api.delete(`/dpp/json/${d
 export const getPublicLink = (dpp_id) => api.get(`/dpp/json/${dpp_id}/public-link`);
 export const getPublicDPP = (token) => api.get(`/dpp/public/${token}`);
 export const findPublicDPP = (product_id) => api.get('/dpp/public-lookup', { params: { product_id } });
+export const getCatalog = (params) => api.get('/dpp/public-catalog', { params });
+export const setCatalogListing = (dpp_id, listed) => api.put(`/dpp/json/${dpp_id}/catalog`, { listed });
 export const openPublicDPP = (token) => api.get(`/dpp/public/${token}/passport`);
 export const publicDocumentUrl = (token, id) => `${BASE_URL}/dpp/public/${token}/documents/${id}`;
 

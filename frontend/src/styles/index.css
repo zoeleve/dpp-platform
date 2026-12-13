@@ -382,3 +382,30 @@ a.btn-primary:hover { color: white; }
 .home-search { padding: 24px; }
 .home-search > div { display: flex; flex-wrap: wrap; gap: 10px; }
 .home-search input { flex: 1; min-width: 200px; }
+.catalog { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.catalog li { margin: 0; }
+.catalog a { display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box; padding: 16px; margin: 0; text-decoration: none; color: var(--text-primary); overflow-wrap: anywhere; }
+.catalog a:hover { border-color: var(--primary-color); }
+.catalog span, .catalog small { color: var(--text-secondary); }
+.catalog-toggle { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 20px; cursor: pointer; }
+.catalog-toggle input { width: auto; margin-top: 4px; }
+.catalog-toggle small { display: block; color: var(--text-secondary); }
+.home-link { display: flex; align-items: center; gap: inherit; text-decoration: none; color: inherit; }
+.scanner { margin-top: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.scanner video { width: 100%; max-height: 320px; background: #0f172a; border-radius: 8px; object-fit: contain; }
+.scanner-photo { display: inline-flex; align-self: center; align-items: center; gap: 8px; padding: 0.6em 1.2em; border-radius: 6px; font-size: 0.9em; font-weight: 600; cursor: pointer; }
+.scanner-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.top-bar { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; }
+.app-header { position: sticky; top: 0; z-index: 900; display: flex; justify-content: flex-end; align-items: center; height: 64px; padding: 0 32px; background: white; border-bottom: 1px solid var(--border-color); }
+.account { position: relative; }
+.account-button { gap: 8px; padding: 4px 10px 4px 4px; background: white; border: 1px solid var(--border-color); border-radius: 999px; color: var(--text-primary); }
+.account-button:hover { background: var(--secondary-light); }
+.avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary-color); color: white; font-weight: 700; }
+.account-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 1100; min-width: 220px; margin: 0; padding: 8px; text-align: left; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15); }
+.account-who { display: flex; flex-direction: column; padding: 8px 12px 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+.account-who span { font-size: 0.8rem; color: var(--text-secondary); text-transform: capitalize; }
+.account-menu a, .account-menu button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: none; border-radius: 6px; background: none; font-size: 0.9rem; font-weight: 500; color: var(--text-primary); text-decoration: none; }
+.account-menu a:hover, .account-menu button:hover { background: var(--secondary-light); }
+.public-brand { margin-right: auto; font-weight: 600; color: var(--text-secondary); text-decoration: none; }
+@media (max-width: 600px) { .account-name { display: none; } .app-header { padding: 0 16px; } }

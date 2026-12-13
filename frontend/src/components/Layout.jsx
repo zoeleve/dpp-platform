@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Database, LayoutDashboard, Users, FilePlus, Upload, Code, LogOut, Menu, X, User, Settings, Globe } from 'lucide-react';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Database, LayoutDashboard, Users, FilePlus, Upload, Code, Menu, X, Settings, Search } from 'lucide-react';
 import { getCurrentUser, getMe } from '../services/api'; // Updated import
 import { useTranslation } from 'react-i18next';
+import TopBar from './TopBar';
 
 const Layout = () => {
   const navigate = useNavigate();
@@ -10,7 +11,7 @@ const Layout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 768);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [userDetails, setUserDetails] = useState(null);
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   
   const currentUser = getCurrentUser();
   const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'ADMIN');
@@ -36,16 +37,6 @@ const Layout = () => {
 
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    navigate('/login');
-  };
-
-  const toggleLanguage = () => {
-    const newLang = i18n.language === 'en' ? 'el' : 'en';
-    i18n.changeLanguage(newLang);
-  };
 
   const isActive = (path) => location.pathname === path;
 
@@ -90,15 +81,18 @@ const Layout = () => {
           display: 'flex', alignItems: 'center', padding: '0 16px', zIndex: 1000,
           justifyContent: 'space-between'
         }}>
-           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+           <Link to="/dashboard" className="home-link" style={{ gap: '10px' }}>
               <div style={{ background: 'var(--primary-color)', padding: '6px', borderRadius: '8px' }}>
                 <Database size={20} color="white" />
               </div>
               <span style={{ fontWeight: '700', color: '#1e293b' }}>{t('dpp_system')}</span>
+           </Link>
+           <div className="top-bar">
+             <TopBar user={userDetails} />
+             <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} aria-label={t('menu')} style={{ background: 'none', border: 'none', padding: 0, color: '#64748b' }}>
+               {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
+             </button>
            </div>
-           <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} style={{ background: 'none', border: 'none', padding: 0, color: '#64748b' }}>
-             {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
-           </button>
         </div>
       )}
 
@@ -122,6 +116,7 @@ const Layout = () => {
           position: 'fixed',
           height: '100vh',
           zIndex: 1002,
+          visibility: isMobile && !isSidebarOpen ? 'hidden' : 'visible',
           boxShadow: '4px 0 24px rgba(0,0,0,0.02)',
           transform: isMobile ? (isSidebarOpen ? 'translateX(0)' : 'translateX(-100%)') : 'none',
           top: 0, left: 0
@@ -129,7 +124,7 @@ const Layout = () => {
       >
         {/* Desktop Logo Area */}
         {!isMobile && (
-          <div style={{ padding: '32px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <Link to="/dashboard" className="home-link" aria-label={t('dpp_system')} style={{ padding: '32px 24px', gap: '16px' }}>
             <div style={{ 
               background: 'linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%)', 
               padding: '10px', 
@@ -141,7 +136,7 @@ const Layout = () => {
             {isSidebarOpen && (
               <h1 style={{ fontSize: '1.4rem', fontWeight: '800', color: '#1e293b', margin: 0, letterSpacing: '-0.025em' }}>{t('dpp_system')}</h1>
             )}
-          </div>
+          </Link>
         )}
 
         {/* Mobile Sidebar Header */}
@@ -155,7 +150,7 @@ const Layout = () => {
         )}
 
         {/* Navigation */}
-        <div style={{ padding: '0 16px', flex: 1, marginTop: isMobile ? '0' : '0' }}>
+        <div style={{ padding: '0 16px', flex: 1, minHeight: 0, overflowY: 'auto' }}>
           <p style={{ 
             fontSize: '0.75rem', 
             fontWeight: '700', 
@@ -178,6 +173,7 @@ const Layout = () => {
           )}
           
           <NavItem path="/sparql" icon={Code} label={t('sparql_query')} />
+          <NavItem path="/lookup" icon={Search} label={t('public_search')} />
           
           <div style={{ height: '1px', backgroundColor: '#f1f5f9', margin: '16px 0' }}></div>
           <p style={{ 
@@ -214,91 +210,6 @@ const Layout = () => {
           )}
         </div>
 
-        {/* Footer Actions */}
-        <div style={{ padding: '24px', borderTop: '1px solid #f1f5f9', backgroundColor: '#f8fafc' }}>
-            {/* Language Toggle */}
-            <button
-                onClick={toggleLanguage}
-                style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '12px 16px',
-                    backgroundColor: 'transparent',
-                    color: '#64748b',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '12px',
-                    cursor: 'pointer',
-                    justifyContent: (isSidebarOpen || isMobile) ? 'flex-start' : 'center',
-                    fontWeight: '600',
-                    marginBottom: '12px',
-                    transition: 'all 0.2s'
-                }}
-            >
-                <Globe size={20} />
-                {(isSidebarOpen || isMobile) && <span>{i18n.language === 'en' ? 'Ελληνικά' : 'English'}</span>}
-            </button>
-
-            {userDetails && (
-                <div style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '12px', 
-                    marginBottom: '16px',
-                    padding: (isSidebarOpen || isMobile) ? '12px' : '0',
-                    justifyContent: (isSidebarOpen || isMobile) ? 'flex-start' : 'center'
-                }}>
-                    <div style={{ 
-                        width: '36px', 
-                        height: '36px', 
-                        borderRadius: '50%', 
-                        backgroundColor: 'var(--primary-light)', 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        color: 'var(--primary-color)',
-                        flexShrink: 0
-                    }}>
-                        <User size={18} />
-                    </div>
-                    {(isSidebarOpen || isMobile) && (
-                        <div style={{ overflow: 'hidden' }}>
-                            <p style={{ margin: 0, fontWeight: '600', fontSize: '0.85rem', color: '#1e293b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {userDetails.full_name || userDetails.username}
-                            </p>
-                            <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', textTransform: 'capitalize' }}>
-                                {userDetails.role} 
-                                {(userDetails.subrole || userDetails.sub_role) ? ` • ${userDetails.subrole || userDetails.sub_role}` : ''}
-                            </p>
-                        </div>
-                    )}
-                </div>
-            )}
-
-          <button
-            onClick={handleLogout}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '12px 16px',
-              backgroundColor: '#fee2e2',
-              color: '#ef4444',
-              border: 'none',
-              borderRadius: '12px',
-              cursor: 'pointer',
-              justifyContent: (isSidebarOpen || isMobile) ? 'flex-start' : 'center',
-              fontWeight: '600',
-              transition: 'all 0.2s'
-            }}
-          >
-            <LogOut size={20} />
-            {(isSidebarOpen || isMobile) && <span>{t('logout')}</span>}
-          </button>
-        </div>
-        
         {/* Desktop Toggle Button */}
         {!isMobile && (
             <button 
@@ -333,10 +244,16 @@ const Layout = () => {
           marginLeft: isMobile ? '0' : (isSidebarOpen ? '280px' : '88px'), 
           marginTop: isMobile ? '60px' : '0',
           transition: 'margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1)', 
-          padding: isMobile ? '20px' : '40px',
           minWidth: 0 /* Lets wide content shrink or scroll inside instead of widening the page */
       }}>
-        <Outlet />
+        {!isMobile && (
+          <header className="app-header">
+            <TopBar user={userDetails} />
+          </header>
+        )}
+        <main style={{ padding: isMobile ? '20px' : '32px 40px' }}>
+          <Outlet />
+        </main>
       </div>
     </div>
   );

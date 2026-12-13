@@ -11,6 +11,7 @@ import HistoryTimeline from '../components/HistoryTimeline';
 import PassportDetails from '../components/PassportDetails';
 import PublicLinkModal from '../components/PublicLinkModal';
 import DocumentsTab from '../components/DocumentsTab';
+import CatalogToggle from '../components/CatalogToggle';
 
 const TABS = ['details', 'documents', 'traceability', 'history'];
 
@@ -71,6 +72,8 @@ function PassportView({ id }) {
           {canEdit && <Link to={`/edit-dpp/${dpp.id}`} className="btn-primary"><Edit size={16} /> {t('edit')}</Link>}
         </div>
       </div>
+
+      {dpp.is_published && canEdit && <CatalogToggle dppId={dpp.id} />}
 
       <div className="tabs">
         {TABS.map(name => (

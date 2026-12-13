@@ -1,5 +1,5 @@
 """What anyone can read without logging in: the public part of a published passport,
-found by its link (QR code) or its product ID.
+found by its link (QR code), its product ID, or the list of those that chose to be in it.
 """
 from typing import Any
 
@@ -8,22 +8,26 @@ from fastapi.responses import FileResponse
 from reportlab.graphics import renderSVG
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configs.config import settings
+from app.configs.roles import Role
 from app.db.database_postgre import get_db
 from app.models.dpp import DPP
+from app.models.dpp_catalog_entry import DPPCatalogEntry
 from app.models.dpp_event import DPPEvent
 from app.models.dpp_public_link import DPPPublicLink
 from app.models.user import User
 from app.routers.dpp_file import STATIC_DIR
-from app.schemas.dpp_public import PublicComponent, PublicDPP, PublicLink, PublicMatch, PublicTarget
+from app.schemas.dpp_public import (Catalog, CatalogChoice, CatalogItem, PublicComponent, PublicDPP, PublicLink,
+                                    PublicMatch, PublicTarget)
+from app.utils.auth import require_writer
 from app.utils.documents import documents_of, file_response
 from app.utils.visibility import PUBLIC, contains, filter_data
 from app.utils.components import components_of, origin_of
 from app.utils.dpp_access import ensure_can_view
-from app.utils.history import LIFECYCLE_TYPES
+from app.utils.history import LIFECYCLE_TYPES, manages, record
 from app.utils.jwt_handler import get_current_active_user
 
 router = APIRouter(prefix="/dpp", tags=["DPP Public"])
@@ -59,6 +63,15 @@ async def _shared_dpp(token: str, db: AsyncSession) -> DPP:
 
 # --- For logged-in users ---
 
+async def _link_of(dpp: DPP, user: User, request: Request, db: AsyncSession) -> PublicLink:
+    link = await db.get(DPPPublicLink, dpp.id) if dpp.is_published else None
+    can_manage = user.role != Role.VIEWER and manages(dpp, user)
+    listed = await db.get(DPPCatalogEntry, dpp.id) is not None
+    if not link:
+        return PublicLink(listed=listed, can_manage=can_manage)
+    return PublicLink(token=link.token, url=_page_url(request, link.token), listed=listed, can_manage=can_manage)
+
+
 @router.get("/json/{dpp_id}/public-link", response_model=PublicLink)
 async def get_public_link(
     dpp_id: int,
@@ -68,11 +81,61 @@ async def get_public_link(
 ):
     dpp = await _dpp(dpp_id, db)
     ensure_can_view(dpp, current_user)
-    link = await db.get(DPPPublicLink, dpp.id) if dpp.is_published else None
-    if not link:
-        return PublicLink()
-    return PublicLink(token=link.token, url=_page_url(request, link.token))
+    return await _link_of(dpp, current_user, request, db)
 
+
+@router.put("/json/{dpp_id}/catalog", response_model=PublicLink)
+async def set_catalog_listing(
+    dpp_id: int,
+    choice: CatalogChoice,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_writer),
+):
+    """Puts the passport in the public list, or takes it out. It shows there while published."""
+    dpp = await _dpp(dpp_id, db)
+    if not manages(dpp, current_user):
+        raise HTTPException(status_code=403, detail="Only the owner or an admin can change the listing")
+    entry = await db.get(DPPCatalogEntry, dpp.id)
+    if choice.listed != (entry is not None):
+        if choice.listed:
+            db.add(DPPCatalogEntry(dpp_id=dpp.id))
+        else:
+            await db.delete(entry)
+        record(db, dpp, current_user, "updated",
+               changes=[{"field": "catalog", "old": not choice.listed, "new": choice.listed}])
+        await db.commit()
+    return await _link_of(dpp, current_user, request, db)
+
+
+# --- The public list (no login) ---
+
+@router.get("/public-catalog", response_model=Catalog)
+async def read_catalog(
+    q: str = Query("", max_length=100),
+    limit: int = Query(24, ge=1, le=50),
+    offset: int = Query(0, ge=0),
+    db: AsyncSession = Depends(get_db),
+):
+    """Only passports whose owner chose to be listed. Searches what the list itself shows."""
+    query = (select(DPP, DPPPublicLink.token)
+             .join(DPPCatalogEntry, DPPCatalogEntry.dpp_id == DPP.id)
+             .join(DPPPublicLink, DPPPublicLink.dpp_id == DPP.id)
+             .where(DPP.is_published == True))  # noqa: E712
+    if q.strip():
+        text = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        columns = (DPP.title, DPP.dpp_uuid, DPP.dpp_data["manufacturer"].as_string())
+        query = query.where(or_(*[column.ilike(f"%{text}%", escape="\\") for column in columns]))
+    total = (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
+    rows = (await db.execute(query.order_by(DPP.title, DPP.id).limit(limit).offset(offset))).all()
+    return Catalog(total=total, items=[CatalogItem(
+        token=token, title=dpp.title, product_id=dpp.product_identifier or dpp.dpp_uuid,
+        manufacturer=(dpp.dpp_data or {}).get("manufacturer"),
+        category=(dpp.dpp_data or {}).get("category"),
+    ) for dpp, token in rows])
+
+
+# --- For logged-in users who come from the public page ---
 
 @router.get("/public/{token}/passport", response_model=PublicTarget)
 async def open_public_passport(

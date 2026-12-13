@@ -44,8 +44,9 @@ All data shown is fictional.
 
 A draft is seen by its owner and admins. Publishing makes the passport readable by
 **anyone, without logging in**: through the link in its QR code, or by entering its
-exact product ID on the front page. There is no public list to browse. Each submodel
-and document has its own audience:
+exact product ID on the front page. The front page also lists, and searches by name,
+the passports whose owner chose **Show in the public list**; the others are not
+browsable. Each submodel and document has its own audience:
 
 | Visibility | Who |
 |---|---|

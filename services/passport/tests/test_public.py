@@ -19,7 +19,7 @@ async def public(api, path):
 
 async def test_publishing_creates_the_link(api):
     url = await create(api)
-    assert (await api(OWNER, "GET", f"{url}/public-link")).json() == {"token": None, "url": None}
+    assert (await api(OWNER, "GET", f"{url}/public-link")).json()["token"] is None
     token = (await share(api, url))["token"]
     assert (await public(api, token)).status_code == 200
 

@@ -14,10 +14,26 @@ const resources = {
       "download_qr": "Download QR",
       "digital_passport": "Digital Product Passport",
       "public_unavailable": "This passport is not available.",
-      "lookup_explain": "Scan the QR code on a product, or enter its product ID.",
-      "lookup_label": "Product ID or passport link",
+      "sign_in": "Sign in",
+      "signed_out": "You have signed out.",
+      "account_menu": "Account: {{name}}",
+      "scan_button": "Scan QR",
+      "scan_title": "Point the camera at the QR code",
+      "scan_photo": "Choose a photo of the code",
+      "scan_no_camera": "The camera cannot be used here. Choose a photo of the code instead.",
+      "scan_no_code": "No QR code found in this photo.",
+      "catalog_title": "Passports in the public list",
+      "catalog_show": "Show in the public list",
+      "catalog_explain": "Otherwise it opens only with its QR code or product ID.",
+      "catalog_error": "Could not change the listing.",
+      "show_more": "Show more",
+      "catalog_narrow": "{{count}} more. Type a name to narrow the list.",
+      "public_search": "Public search",
+      "back_to_app": "Back to the app",
+      "lookup_explain": "Scan the QR code on a product, or search by name or product ID.",
+      "lookup_label": "Name, product ID or passport link",
       "lookup_button": "Find",
-      "lookup_not_found": "No published passport with this code.",
+      "lookup_not_found": "No published passport found.",
       "lookup_error": "The search failed. Try again.",
       "lookup_link": "Look up a product without an account",
       "accounts_by_admin": "Accounts are created by an administrator.",
@@ -234,10 +250,26 @@ const resources = {
       "download_qr": "Λήψη QR",
       "digital_passport": "Ψηφιακό Διαβατήριο Προϊόντος",
       "public_unavailable": "Αυτό το διαβατήριο δεν είναι διαθέσιμο.",
-      "lookup_explain": "Σκανάρισε το QR ενός προϊόντος ή γράψε τον κωδικό του.",
-      "lookup_label": "Κωδικός προϊόντος ή link διαβατηρίου",
+      "sign_in": "Σύνδεση",
+      "signed_out": "Αποσυνδέθηκες.",
+      "account_menu": "Λογαριασμός: {{name}}",
+      "scan_button": "Σκανάρισμα QR",
+      "scan_title": "Στρέψε την κάμερα στον κωδικό QR",
+      "scan_photo": "Επιλογή φωτογραφίας του κωδικού",
+      "scan_no_camera": "Η κάμερα δεν μπορεί να χρησιμοποιηθεί εδώ. Διάλεξε μια φωτογραφία του κωδικού.",
+      "scan_no_code": "Δεν βρέθηκε QR σε αυτή τη φωτογραφία.",
+      "catalog_title": "Διαβατήρια στον δημόσιο κατάλογο",
+      "catalog_show": "Να εμφανίζεται στον δημόσιο κατάλογο",
+      "catalog_explain": "Αλλιώς ανοίγει μόνο με το QR ή τον κωδικό του.",
+      "catalog_error": "Δεν άλλαξε η εμφάνιση στον κατάλογο.",
+      "show_more": "Περισσότερα",
+      "catalog_narrow": "Άλλα {{count}}. Γράψε ένα όνομα για να περιορίσεις τη λίστα.",
+      "public_search": "Δημόσια αναζήτηση",
+      "back_to_app": "Πίσω στην εφαρμογή",
+      "lookup_explain": "Σκανάρισε το QR ενός προϊόντος ή ψάξε με όνομα ή κωδικό.",
+      "lookup_label": "Όνομα, κωδικός προϊόντος ή link διαβατηρίου",
       "lookup_button": "Αναζήτηση",
-      "lookup_not_found": "Δεν υπάρχει δημοσιευμένο διαβατήριο με αυτόν τον κωδικό.",
+      "lookup_not_found": "Δεν βρέθηκε δημοσιευμένο διαβατήριο.",
       "lookup_error": "Η αναζήτηση απέτυχε. Δοκίμασε ξανά.",
       "lookup_link": "Αναζήτηση προϊόντος χωρίς λογαριασμό",
       "accounts_by_admin": "Τους λογαριασμούς τους φτιάχνει ο διαχειριστής.",
@@ -448,11 +480,14 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: "en", // default language
+    // English until the reader picks otherwise; the choice is remembered
+    lng: localStorage.getItem('lang') || "en",
     fallbackLng: "en",
     interpolation: {
       escapeValue: false
     }
   });
+
+i18n.on('languageChanged', (language) => localStorage.setItem('lang', language));
 
 export default i18n;

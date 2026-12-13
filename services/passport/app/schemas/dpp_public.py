@@ -7,10 +7,30 @@ from pydantic import BaseModel, ConfigDict
 class PublicLink(BaseModel):
     token: Optional[str] = None
     url: Optional[str] = None
+    listed: bool = False  # in the public catalog
+    can_manage: bool = False
 
 
 class PublicMatch(BaseModel):
     token: str
+
+
+class CatalogChoice(BaseModel):
+    listed: bool
+
+
+class CatalogItem(BaseModel):
+    """What the public list says about a passport before it is opened."""
+    token: str
+    title: str
+    product_id: str
+    manufacturer: Optional[Any] = None
+    category: Optional[Any] = None
+
+
+class Catalog(BaseModel):
+    total: int
+    items: List[CatalogItem] = []
 
 
 class PublicTarget(BaseModel):

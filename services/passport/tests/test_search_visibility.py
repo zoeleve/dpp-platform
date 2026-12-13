@@ -44,5 +44,6 @@ async def test_withheld_submodels_never_match(running_database):
                         {"field_key": "submodels", "field_value": word, "match_type": "partial"}])
                     assert (simple, advanced) == (level in readable,) * 2, (user.username, level)
         finally:
-            await db.execute(delete(DPP).where(DPP.id == dpp.id))
+            await db.rollback()  # after a failed query the delete would fail too
+            await db.execute(delete(DPP).where(DPP.dpp_uuid == marker))
             await db.commit()

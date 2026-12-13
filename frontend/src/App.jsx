@@ -29,6 +29,7 @@ function App() {
       <Toaster position="top-right" reverseOrder={false} /> 
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/lookup" element={<Home />} />
         <Route path="/p/:token" element={<PublicPassportPage />} />
         
         {/* All protected routes are now children of the Layout route */}
