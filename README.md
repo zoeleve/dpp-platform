@@ -53,8 +53,8 @@ submodel and document then has its own audience:
 
 This applies to the passport, the JSON and PDF exports, files from imported AASX
 packages, documents, the graph and search. Only public submodels are written to
-Fuseki, so SPARQL queries never reach the rest. Lifecycle events, including their
-text, are not covered: they appear on the public page.
+Fuseki, so SPARQL queries never reach the rest. The public page shows lifecycle
+events with their type, date and location; their notes stay behind the login.
 
 The category templates (battery, electronics, textile) are examples to adapt. They
 are not the legal requirements of any regulation.

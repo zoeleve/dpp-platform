@@ -11,7 +11,8 @@ class PublicLink(BaseModel):
 
 
 class PublicEvent(BaseModel):
-    """A lifecycle event as strangers see it: the role of who recorded it, not the name."""
+    """A lifecycle event as strangers see it: the role of who recorded it, not the name,
+    and not the notes, which may name suppliers or batches."""
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -19,7 +20,6 @@ class PublicEvent(BaseModel):
     occurred_on: date
     actor_subrole: Optional[str] = None
     location: Optional[str] = None
-    description: Optional[str] = None
 
 
 class PublicComponent(BaseModel):

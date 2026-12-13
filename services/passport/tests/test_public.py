@@ -40,7 +40,8 @@ async def test_link_is_stable_and_carries_the_page_url(api):
 async def test_stranger_sees_product_and_events_but_no_names_or_notes(api):
     url = await create(api)
     token = (await share(api, url))["token"]
-    await api(TECHNICIAN, "POST", f"{url}/events", json={"event_type": "repair", "location": "Athens"})
+    await api(TECHNICIAN, "POST", f"{url}/events", json={"event_type": "repair", "location": "Athens",
+                                                     "description": "seal lot S-311"})
     await api(OWNER, "POST", f"{url}/events", json={"event_type": "note", "description": "internal"})
 
     response = await public(api, token)
@@ -52,6 +53,7 @@ async def test_stranger_sees_product_and_events_but_no_names_or_notes(api):
     assert body["events"][0]["actor_subrole"] == "technician"
     assert "actor_name" not in body["events"][0]
     assert "internal" not in response.text and "owner_id" not in response.text
+    assert "S-311" not in response.text
 
 
 async def test_unpublishing_closes_the_link(api):
