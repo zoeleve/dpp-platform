@@ -12,9 +12,8 @@ class Settings(BaseSettings):
     POSTGRES_DB: str
 
     # Security settings
-    JWT_PRIVATE_KEY_FILE: str = "keys/jwt_private.pem"
+    # Public key of the auth service, to verify its tokens
     JWT_PUBLIC_KEY_FILE: str = "keys/jwt_public.pem"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int
 
     # Events for other services
     REDIS_URL: str = "redis://localhost:6379/0"

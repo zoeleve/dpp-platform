@@ -3,10 +3,8 @@ import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.events import publisher
-import os
-
-TEST_USERNAME = os.getenv("API_USERNAME", "zoe")
-TEST_PASSWORD = os.getenv("API_PASSWORD", "test")
+from app.configs.config import settings
+from tests.keys import make_key_pair, make_token
 
 real_publish = publisher._publish
 
@@ -31,14 +29,12 @@ async def client():
     ) as ac:
         yield ac
 
-@pytest_asyncio.fixture
-async def auth_headers(client: AsyncClient):
-    response = await client.post(
-        "/auth/login",
-        json={"username": TEST_USERNAME, "password": TEST_PASSWORD},
-    )
-    assert response.status_code == 200, (
-        f"Login failed ({response.status_code}): {response.text}"
-    )
-    token = response.json()["access_token"]
+@pytest.fixture
+def auth_headers(tmp_path, monkeypatch):
+    """A token as auth would issue it, for a user id no real account has."""
+    private, public = make_key_pair()
+    path = tmp_path / "jwt_public.pem"
+    path.write_text(public)
+    monkeypatch.setattr(settings, "JWT_PUBLIC_KEY_FILE", str(path))
+    token = make_token(private, sub="e2e", user_id=2_000_000_000, role="user")
     return {"Authorization": f"Bearer {token}"}

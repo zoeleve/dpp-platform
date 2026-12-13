@@ -81,7 +81,6 @@ async def get_system_config(current_user=Depends(role_checker(Role.ADMIN))):
         },
         "jwt": {
             "algorithm": ALGORITHM,
-            "token_expiry_minutes": settings.ACCESS_TOKEN_EXPIRE_MINUTES,
         },
         "last_checked": datetime.utcnow().isoformat(),
     }

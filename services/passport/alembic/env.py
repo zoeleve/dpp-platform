@@ -30,7 +30,7 @@ config.set_main_option("sqlalchemy.url", database_url)
 # add your model's MetaData object here
 # for 'autogenerate' support
 from app.db.database_postgre import Base
-from app.models import user, dpp # Import all models here to ensure they are registered
+from app.models import dpp # Import all models here to ensure they are registered
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

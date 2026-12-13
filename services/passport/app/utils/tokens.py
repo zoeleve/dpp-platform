@@ -1,10 +1,7 @@
 """
-Signing and verification of access tokens (RS256).
-
-Only the service that handles login needs the private key.
-Everything else verifies tokens with the public key.
+Verification of access tokens (RS256) with the public key.
+Only the auth service can create them.
 """
-from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,18 +19,8 @@ def _read_key(path: str) -> str:
 
 
 def load_keys() -> None:
-    """Fail at startup, not at the first login, when a key file is missing."""
-    _read_key(settings.JWT_PRIVATE_KEY_FILE)
+    """Fail at startup, not at the first request, when the key file is missing."""
     _read_key(settings.JWT_PUBLIC_KEY_FILE)
-
-
-def create_access_token(data: dict) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    return jwt.encode(
-        {**data, "exp": expire},
-        _read_key(settings.JWT_PRIVATE_KEY_FILE),
-        algorithm=ALGORITHM,
-    )
 
 
 def decode_access_token(token: str) -> dict:

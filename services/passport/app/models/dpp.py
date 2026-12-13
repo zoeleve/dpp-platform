@@ -1,5 +1,5 @@
 # app/models/dpp.py
-from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
 from app.db.database_postgre import Base  # Assuming this is your base class
@@ -10,7 +10,7 @@ class DPP(Base):
     id = Column(Integer, primary_key=True, index=True)
     dpp_uuid = Column(String, unique=True, index=True, nullable=False)
 
-    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    owner_id = Column(Integer, index=True, nullable=False)  # a user id of the auth service
 
     is_published = Column(Boolean, default=False, index=True)
 

@@ -10,7 +10,6 @@ from sqlalchemy import select
 from app.db.database_postgre import AsyncSessionLocal, engine
 from app.events.publisher import publish_dpp_upserted, redis_client
 from app.models.dpp import DPP
-from app.models.user import User  # noqa: F401  (registers the table dpps refers to)
 
 
 async def main():

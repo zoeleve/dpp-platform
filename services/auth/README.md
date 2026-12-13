@@ -1,11 +1,16 @@
 # auth service
 
-Not split out yet. The code still lives in `services/passport`.
+Users, login and roles. Owns the `auth` database and the private signing key.
 
-Will own: users, login, roles, the `users` table.
-Routes: `/auth`, `/users`.
+| Path | Description |
+|---|---|
+| `/auth/login`, `/auth/me` | Login and current user |
+| `/users/...` | Sign up and user management |
 
-Moves here: `app/routers/auth.py`, `app/routers/user.py`, `app/models/user.py`,
-`app/schemas/user.py`, `app/utils/security.py`, token creation from `app/utils/jwt_handler.py`.
+Swagger: http://localhost:8002/docs
 
-Needed first: RS256 tokens that carry `user_id`.
+- Signs RS256 tokens with `sub`, `user_id`, `role`. Other services only get the public key.
+- Deactivating a user blocks login and `/users` at once. Other services accept the old token until it expires.
+- Deleting a user leaves their DPPs in place; an admin can still manage them.
+
+Tests: `docker compose exec auth pytest`

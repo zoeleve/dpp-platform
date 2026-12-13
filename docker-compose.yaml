@@ -53,7 +53,29 @@ services:
       JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
     volumes:
       # Only the public key: this service verifies tokens, it cannot create them
-      - ./services/passport/keys/jwt_public.pem:/run/keys/jwt_public.pem:ro
+      - ./services/auth/keys/jwt_public.pem:/run/keys/jwt_public.pem:ro
+    networks:
+      - dpp-net
+
+  # Users, login and roles, with its own database
+  auth:
+    build: ./services/auth
+    restart: always
+    ports:
+      - "8002:8000" # Swagger, and the Vite dev proxy
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_SERVER: postgres
+      POSTGRES_USER: dpp
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-dpp_local_dev}
+      POSTGRES_DB: auth
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      JWT_PRIVATE_KEY_FILE: /run/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
+    volumes:
+      - ./services/auth/keys:/run/keys:ro
     networks:
       - dpp-net
 
@@ -98,12 +120,11 @@ services:
       POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-dpp_local_dev}
       POSTGRES_DB: dpp
       REDIS_URL: redis://redis:6379/0
-      JWT_PRIVATE_KEY_FILE: /run/keys/jwt_private.pem
       JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
     volumes:
       # Persist uploaded files (AASX, images, PDFs) across builds
       - dpp_uploads:/app/uploads
-      - ./services/passport/keys:/run/keys:ro
+      - ./services/auth/keys/jwt_public.pem:/run/keys/jwt_public.pem:ro
     networks:
       - dpp-net
 
@@ -128,6 +149,7 @@ services:
     volumes:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
+      - auth
       - backend
       - semantic
       - frontend

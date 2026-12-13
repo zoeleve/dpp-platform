@@ -5,8 +5,8 @@ Digital Product Passport platform, moving step by step to microservices.
 | Path | Contents |
 |---|---|
 | `frontend/` | React app |
-| `services/passport/` | FastAPI: DPPs, files, export (still includes auth) |
-| `services/auth/` | planned |
+| `services/passport/` | FastAPI: DPPs, files, export |
+| `services/auth/` | FastAPI: users, login, roles |
 | `services/semantic/` | FastAPI: RDF graphs and SPARQL |
 | `libs/common/` | planned shared code |
 | `gateway/` | nginx reverse proxy |
@@ -19,7 +19,7 @@ Digital Product Passport platform, moving step by step to microservices.
 
    ```powershell
    docker compose build
-   docker compose run --rm --no-deps -v "${PWD}/services/passport/keys:/out" backend python scripts/generate_jwt_keys.py /out
+   docker compose run --rm --no-deps -v "${PWD}/services/auth/keys:/out" auth python scripts/generate_jwt_keys.py /out
    ```
 
 3. `docker compose up`
@@ -29,7 +29,7 @@ Docker uses its own local PostgreSQL, whatever database `.env` points to.
 It starts empty. Sign up in the app, then make the first admin with:
 
 ```
-docker compose exec postgres psql -U dpp -d dpp -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
+docker compose exec postgres psql -U dpp -d auth -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
 ```
 
 ## Migration steps
@@ -38,6 +38,15 @@ docker compose exec postgres psql -U dpp -d dpp -c "UPDATE users SET role='ADMIN
 2. RS256 tokens with `user_id`
 3. Split out `semantic`
 4. Split out `auth`
+
+## Databases
+
+auth owns the `auth` database, passport owns `dpp`; both on the local PostgreSQL.
+Coming from the version with a single database, copy the users once:
+
+```powershell
+docker compose exec auth python -m scripts.migrate_users
+```
 
 ## Events
 

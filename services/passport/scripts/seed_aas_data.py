@@ -9,8 +9,9 @@ logging.basicConfig(level=logging.INFO, format='%(message)s')
 
 # Configuration
 BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
-LOGIN_URL = f"{BASE_URL}/auth/login"
-REGISTER_URL = f"{BASE_URL}/users/"
+AUTH_URL = os.getenv("AUTH_BASE_URL", "http://localhost:8002")
+LOGIN_URL = f"{AUTH_URL}/auth/login"
+REGISTER_URL = f"{AUTH_URL}/users/"
 API_URL = f"{BASE_URL}/dpp/json/"
 
 # Credentials

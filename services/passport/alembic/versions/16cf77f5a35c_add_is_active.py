@@ -20,6 +20,13 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
+    # Users now live in the auth service; a new passport database has no such table
+    inspector = sa.inspect(op.get_bind())
+    if "users" not in inspector.get_table_names():
+        return
+    if "is_active" in [column["name"] for column in inspector.get_columns("users")]:
+        return
+
     # 1. Add column as nullable first
     op.add_column('users', sa.Column('is_active', sa.Boolean(), nullable=True))
 

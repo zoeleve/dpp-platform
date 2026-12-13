@@ -16,6 +16,13 @@ scrape_configs:
         labels:
           app_name: "dpp-semantic"
 
+  - job_name: 'dpp-auth'
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['auth:8000']
+        labels:
+          app_name: "dpp-auth"
+
   - job_name: 'node-exporter'
     scrape_interval: 5s
     static_configs:
