@@ -12,6 +12,26 @@ Asset Administration Shell (AAS) data model.
 - Explore each passport as an RDF graph and query published ones with SPARQL
 - Manage users and roles, in English or Greek
 
+## Screenshots
+
+All data shown is fictional.
+
+**Traceability:** the components a product is made from, and its journey.
+
+![Traceability tab of a pump: motor, casing and seal, then the journey steps](docs/screenshots/traceability.jpg)
+
+**Semantic graph** of a passport, built from its RDF.
+
+![Graph with the passport, its manufacturer, submodel and values](docs/screenshots/graph.jpg)
+
+**Dashboard** with search and status.
+
+![Dashboard listing four passports](docs/screenshots/dashboard.jpg)
+
+**Public page** opened from the QR code, on a phone, without login.
+
+<img src="docs/screenshots/public-mobile.jpg" alt="Public passport on a phone showing components and journey" width="300">
+
 ## Architecture
 
 ```mermaid
