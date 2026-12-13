@@ -2,14 +2,12 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from app.auth import CurrentUser, get_current_user
 from app import fuseki
 from app.fuseki import SPARQLException, RDF_BASE_URI
+from app.graph_view import build_view
 from app.schemas import SPARQLQueryRequest, SPARQLQueryResponse
 from app.snapshot import to_turtle
 from app.store import Store, get_store
 from loguru import logger
-from rdflib import Graph
-import rdflib.term
 import re
-from urllib.parse import unquote
 
 router = APIRouter(prefix="/dpp/sparql", tags=["DPP SPARQL"])
 
@@ -131,50 +129,7 @@ async def get_dpp_graph_visualization(
         # 3. Generate RDF on-the-fly, so drafts render without being in Fuseki
         rdf_data = to_turtle(dpp)
 
-        # 4. Parse RDF using rdflib
-        g = Graph()
-        g.parse(data=rdf_data, format="turtle")
-
-        # 5. Convert to Nodes/Edges format
-        nodes = []
-        edges = []
-        added_nodes = set()
-
-        for s, p, o in g:
-            # Add Subject Node
-            s_str = str(s)
-            if s_str not in added_nodes:
-                label = unquote(s_str.split("/")[-1])
-                nodes.append({
-                    "id": s_str,
-                    "label": label, # Simple label from URI (decoded)
-                    "type": "Resource"
-                })
-                added_nodes.add(s_str)
-
-            # Add Object Node (if it's a URI, not a Literal)
-            # If it's a Literal, we can treat it as a property of the subject,
-            # or a separate node depending on visualization preference.
-            # For graph viz, usually Literals are leaf nodes.
-            o_str = str(o)
-            if o_str not in added_nodes:
-                is_literal = isinstance(o, rdflib.term.Literal)
-                label = o_str if len(o_str) < 30 else o_str[:30] + "..."
-                nodes.append({
-                    "id": o_str,
-                    "label": unquote(label) if not is_literal else label, # Decode if URI
-                    "type": "Literal" if is_literal else "Resource"
-                })
-                added_nodes.add(o_str)
-
-            # Add Edge
-            edges.append({
-                "source": s_str,
-                "target": o_str,
-                "label": str(p).split("/")[-1].split("#")[-1] # Extract predicate name
-            })
-
-        return {"nodes": nodes, "edges": edges}
+        return build_view(rdf_data)
 
     except Exception as e:
         logger.error(f"Failed to generate graph visualization: {e}")
