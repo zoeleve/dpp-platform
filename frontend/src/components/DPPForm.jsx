@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, RefreshCw, Plus, Trash2, Layers, X, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { findProblem, newRow, toPayload } from '../config/dppForm';
+import { applyTemplate, findProblem, newRow, toPayload } from '../config/dppForm';
+import { TEMPLATES, missingFields } from '../config/templates';
+import { VISIBILITIES } from './DocumentsTab';
 
 const Input = ({ label, id, wide, children, ...props }) => (
   <div className={wide ? 'form-wide' : undefined}>
@@ -44,8 +46,19 @@ function DPPForm({ heading, initial, submitLabel, onSubmit, onCancel }) {
   const editRow = (index, id, patch) => editRows(index, rows =>
     rows.map(row => (row.id === id ? { ...row, ...patch } : row)));
 
+  const chooseCategory = (e) => {
+    const { value } = e.target;
+    editFields('category', value);
+    setSubmodels(all => applyTemplate(all, value));
+  };
+
+  const missing = missingFields(fields.category, submodels.map(sm => ({
+    idShort: sm.idShort,
+    submodelElements: Object.fromEntries(sm.rows.map(row => [row.key.trim(), row.value])),
+  })));
+
   const addSubmodel = () => {
-    const added = { id: newRow().id, idShort: '', semanticId: '', rows: [newRow()] };
+    const added = { id: newRow().id, idShort: '', semanticId: '', visibility: 'public', rows: [newRow()] };
     editSubmodels(all => [...all, added]);
   };
 
@@ -97,6 +110,12 @@ function DPPForm({ heading, initial, submitLabel, onSubmit, onCancel }) {
                 <button type="button" onClick={generateId} className="btn-secondary" title={t('generate')} aria-label={t('generate')}><RefreshCw size={16} /></button>
               </div>
             </Input>
+            <Input id="category" label={t('category')} wide>
+              <select id="category" name="category" value={fields.category} onChange={chooseCategory}>
+                <option value="">{t('category_none')}</option>
+                {Object.keys(TEMPLATES).map(key => <option key={key} value={key}>{t(`category_${key}`)}</option>)}
+              </select>
+            </Input>
             <Input id="manufacturer" label={t('manufacturer')} value={fields.manufacturer} onChange={change} />
             <Input id="model_number" label={t('model_number')} value={fields.model_number} onChange={change} />
             <Input id="serial_number" label={t('serial_number')} value={fields.serial_number} onChange={change} />
@@ -115,6 +134,13 @@ function DPPForm({ heading, initial, submitLabel, onSubmit, onCancel }) {
             </button>
           </div>
 
+          {fields.category && (
+            <p className="notice">
+              {missing.length === 0 ? t('template_complete') : t('template_missing', { count: missing.length, names: missing.join(', ') })}
+              <br /><small>{t('template_note')}</small>
+            </p>
+          )}
+
           {submodels.length === 0 && <p style={{ color: 'var(--text-secondary)' }}>{t('no_submodels')}</p>}
 
           {submodels.map((sm, index) => (
@@ -127,6 +153,13 @@ function DPPForm({ heading, initial, submitLabel, onSubmit, onCancel }) {
                   <Trash2 size={18} />
                 </button>
               </div>
+
+              <label className="submodel-visibility">
+                {t('visibility')}
+                <select value={sm.visibility} onChange={e => editSubmodel(index, { visibility: e.target.value })}>
+                  {VISIBILITIES.map(v => <option key={v} value={v}>{t(`visibility_${v}`)}</option>)}
+                </select>
+              </label>
 
               {sm.rows.map(row => (
                 <div key={row.id} className="element-row">

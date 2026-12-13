@@ -10,6 +10,7 @@ from app.models.dpp import DPP
 from app.models.user import User
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
+from app.utils.visibility import filter_data, level_for
 
 router = APIRouter(prefix="/dpp/export", tags=["DPP Export"])
 
@@ -28,9 +29,11 @@ async def export_dpp(
     ensure_can_view(dpp_record, current_user)
     
     # 3. Return the data (Here you can convert it to PDF/JSON)
+    data = {column.name: getattr(dpp_record, column.name) for column in DPP.__table__.columns}
+    data["dpp_data"], _ = filter_data(dpp_record.dpp_data, level_for(dpp_record, current_user))
     return {
         "message": "Export successful",
-        "data": dpp_record
+        "data": data
     }
 
 @router.get("/{dpp_id}/pdf")
@@ -48,6 +51,7 @@ async def export_dpp_pdf(
     ensure_can_view(dpp_record, current_user)
 
     # 3. Generate PDF
+    dpp_data, _ = filter_data(dpp_record.dpp_data, level_for(dpp_record, current_user))
     buffer = BytesIO()
     c = canvas.Canvas(buffer, pagesize=letter)
     width, height = letter
@@ -67,7 +71,7 @@ async def export_dpp_pdf(
     c.drawString(50, height - 120, f"Status: {'Published' if dpp_record.is_published else 'Draft'}")
     
     # Try to get Manufacturer from dpp_data
-    manufacturer = dpp_record.dpp_data.get("manufacturer", "N/A") if dpp_record.dpp_data else "N/A"
+    manufacturer = dpp_data.get("manufacturer", "N/A")
     c.drawString(50, height - 140, f"Manufacturer: {manufacturer}")
 
     # Content (JSON Data)
@@ -75,9 +79,9 @@ async def export_dpp_pdf(
     c.setFont("Courier", 10)
 
     y_position = height - 190
-    if dpp_record.dpp_data:
+    if dpp_data:
         # Pretty print JSON
-        json_str = json.dumps(dpp_record.dpp_data, indent=2)
+        json_str = json.dumps(dpp_data, indent=2)
         for line in json_str.split('\n'):
             # Simple pagination check
             if y_position < 50:

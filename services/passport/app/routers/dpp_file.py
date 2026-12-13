@@ -22,6 +22,7 @@ from app.utils.auth import require_writer
 from app.utils.history import record
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
+from app.utils.visibility import PRIVATE, contains, filter_data, level_for
 from app.configs.roles import Role
 
 
@@ -79,6 +80,12 @@ async def get_static_file(
         if not dpp:
             raise HTTPException(status_code=404, detail="File not found")
         ensure_can_view(dpp, current_user)
+        # The folder also holds the AAS source, which says everything: others get only
+        # the files that the parts they may see refer to
+        level = level_for(dpp, current_user)
+        shown, _ = filter_data(dpp.dpp_data, level)
+        if level < PRIVATE and not contains(shown, f"/dpp/files/static/{dpp_uuid}/{file_path}"):
+            raise HTTPException(status_code=404, detail="File not found")
 
     if not file_location.exists() or not file_location.is_file():
         raise HTTPException(status_code=404, detail="File not found")

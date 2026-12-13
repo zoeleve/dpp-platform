@@ -31,6 +31,16 @@ class PublicComponent(BaseModel):
     token: Optional[str] = None
 
 
+class PublicDocument(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    kind: str
+    title: str
+    filename: str
+    size: int
+
+
 class PublicDPP(BaseModel):
     title: str
     product_id: str
@@ -42,3 +52,6 @@ class PublicDPP(BaseModel):
     submodels: List[Any] = []
     events: List[PublicEvent] = []
     components: List[PublicComponent] = []
+    category: Optional[Any] = None
+    documents: List[PublicDocument] = []
+    hidden_sections: int = 0

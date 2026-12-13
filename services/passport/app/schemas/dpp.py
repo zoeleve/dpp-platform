@@ -1,5 +1,5 @@
 # app/schemas/dpp.py
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Literal
 from enum import Enum
 from pydantic import BaseModel, Field, constr, field_validator, model_validator, ConfigDict
 from datetime import datetime
@@ -15,6 +15,9 @@ class AASSubmodel(BaseModel):
     idShort: str = Field(..., description="Short identifier for the submodel (e.g., 'DigitalNameplate')")
     semanticId: Optional[str] = Field(None, description="Reference to the semantic definition (e.g., ECLASS IRDI)")
     submodelElements: Dict[str, Any] = Field(default_factory=dict, description="Key-value pairs of data elements")
+
+    visibility: Literal["public", "professional", "private"] = Field(
+        "public", description="Who sees it on a published passport")
 
     @field_validator("semanticId", mode="before")
     @classmethod
@@ -58,6 +61,7 @@ class DPPBase(BaseModel):
     model_number: Optional[str] = None
     serial_number: Optional[str] = None
     production_date: Optional[str] = None
+    category: Optional[str] = Field(None, max_length=50, description="Product category, for its template")
 
     # AAS Submodels: Structured data instead of flat attributes
     # We keep 'attributes' for backward compatibility but encourage 'submodels'
@@ -102,6 +106,7 @@ class DPPResponse(DPPBase):
     dpp_uuid: str
     # owner_id removed for security
     is_owner: bool = False # Calculated field
+    hidden_sections: int = 0  # submodels withheld from this reader
     title: str
     is_published: bool
     created_at: datetime
@@ -141,6 +146,7 @@ class DPPResponse(DPPBase):
         set_if_missing('model_number')
         set_if_missing('serial_number')
         set_if_missing('production_date')
+        set_if_missing('category')
         
         # Map dpp_uuid to product_id if product_id is missing
         if not getattr(values, 'product_id', None):

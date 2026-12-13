@@ -23,6 +23,8 @@ from app.models.user import User
 from app.routers.dpp_file import STATIC_DIR
 from app.schemas.dpp_public import PublicComponent, PublicDPP, PublicLink
 from app.utils.auth import require_writer
+from app.utils.documents import documents_of, file_response
+from app.utils.visibility import PUBLIC, contains, filter_data
 from app.utils.components import components_of, origin_of
 from app.utils.dpp_access import ensure_can_view
 from app.utils.history import LIFECYCLE_TYPES, manages
@@ -32,7 +34,8 @@ router = APIRouter(prefix="/dpp", tags=["DPP Public"])
 
 # Free-form notes stay behind the login
 PUBLIC_EVENTS = [kind for kind in LIFECYCLE_TYPES if kind != "note"]
-PUBLIC_FIELDS = ["manufacturer", "model_number", "serial_number", "production_date", "description", "submodels"]
+PUBLIC_FIELDS = ["manufacturer", "model_number", "serial_number", "production_date", "description",
+                 "category", "submodels"]
 
 
 def _page_url(request: Request, token: str) -> str:
@@ -132,16 +135,8 @@ def _public_paths(value: Any, private: str, public: str) -> Any:
     return value
 
 
-def _contains(value: Any, text: str) -> bool:
-    if isinstance(value, dict):
-        return any(_contains(item, text) for item in value.values())
-    if isinstance(value, list):
-        return any(_contains(item, text) for item in value)
-    return value == text
-
-
 def _shown_data(dpp: DPP) -> dict:
-    data = dpp.dpp_data or {}
+    data, _ = filter_data(dpp.dpp_data, PUBLIC)
     shown = {field: data[field] for field in PUBLIC_FIELDS if data.get(field) is not None}
     if "description" not in shown and isinstance(data.get("attributes"), dict):
         shown["description"] = data["attributes"].get("description")
@@ -180,6 +175,8 @@ async def read_public_dpp(token: str, db: AsyncSession = Depends(get_db)):
         product_id=dpp.product_identifier or dpp.dpp_uuid,
         events=events,
         components=await _public_components(db, dpp),
+        documents=await documents_of(db, dpp.id, PUBLIC),
+        hidden_sections=filter_data(dpp.dpp_data, PUBLIC)[1],
         **data,
     )
 
@@ -199,7 +196,7 @@ async def public_qr_code(token: str, request: Request, db: AsyncSession = Depend
 async def read_public_file(token: str, file_path: str, db: AsyncSession = Depends(get_db)):
     """Only files the public page shows: the folder also holds the original AAS source."""
     dpp = await _shared_dpp(token, db)
-    if not _contains(_shown_data(dpp), f"/dpp/files/static/{dpp.dpp_uuid}/{file_path}"):
+    if not contains(_shown_data(dpp), f"/dpp/files/static/{dpp.dpp_uuid}/{file_path}"):
         raise HTTPException(status_code=404, detail="File not found")
 
     static_root = STATIC_DIR.resolve()
@@ -208,3 +205,9 @@ async def read_public_file(token: str, file_path: str, db: AsyncSession = Depend
     if folder.parent != static_root or not location.is_relative_to(folder) or not location.is_file():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(location)
+
+
+@router.get("/public/{token}/documents/{document_id}")
+async def read_public_document(token: str, document_id: int, db: AsyncSession = Depends(get_db)):
+    dpp = await _shared_dpp(token, db)
+    return await file_response(db, dpp.id, document_id, PUBLIC)

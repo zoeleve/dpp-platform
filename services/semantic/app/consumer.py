@@ -13,6 +13,7 @@ from redis.exceptions import ResponseError
 from app import fuseki
 from app.snapshot import to_turtle
 from app.store import Store
+from app.visibility import PUBLIC, filter_snapshot
 
 STREAM = "dpp.events"
 GROUP = "semantic"
@@ -24,7 +25,8 @@ async def sync_graph(dpp: dict) -> None:
         await fuseki.delete_graph(dpp["dpp_uuid"])
         return
     try:
-        turtle = to_turtle(dpp)
+        # Any logged-in user can query Fuseki, so only public submodels go there
+        turtle = to_turtle(filter_snapshot(dpp, PUBLIC))
     except Exception:
         # Bad data must not block the stream, and no older version may stay visible
         logger.exception(f"Cannot convert DPP {dpp['dpp_uuid']} to RDF")

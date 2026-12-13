@@ -21,6 +21,8 @@ from app.utils.auth import require_writer
 from app.utils.history import changes_between, record, snapshot
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
+from app.utils.documents import remove_folder
+from app.utils.visibility import PRIVATE, can_see, filter_data, level_for
 from app.routers.dpp_file import has_static_folder
 from app.utils.dpp_search_engine import search_dpps
 from app.events.publisher import publish_dpp_upserted, publish_dpp_deleted
@@ -34,6 +36,11 @@ def to_dpp_response(dpp: DPP, current_user: User) -> DPPResponse:
     """
     response = DPPResponse.model_validate(dpp)
     response.is_owner = (dpp.owner_id == current_user.id)
+    level = level_for(dpp, current_user)
+    if level < PRIVATE:
+        # Both copies of the submodels: the parsed one and the raw column
+        response.submodels = [sm for sm in response.submodels if can_see(sm.visibility, level)]
+        response.dpp_data, response.hidden_sections = filter_data(response.dpp_data, level)
     return response
 
 @router.get("/stats", response_model=DPPStats)
@@ -177,6 +184,13 @@ async def update_dpp(
                 )
         dpp.dpp_uuid = new_uuid
 
+    # A client that does not mention visibility must not make anything public by accident
+    previous = {sm.get("idShort"): sm.get("visibility") for sm in (dpp.dpp_data or {}).get("submodels") or []
+                if isinstance(sm, dict)}
+    for sm in update_dict.get("submodels") or []:
+        if "visibility" not in sm:
+            sm["visibility"] = previous.get(sm.get("idShort")) or "public"
+
     # Merge remaining fields into dpp_data
     if update_dict:
         current_data = dict(dpp.dpp_data) if dpp.dpp_data else {}
@@ -289,6 +303,7 @@ async def delete_dpp(
 
     await db.delete(dpp)
     await db.commit()
+    remove_folder(dpp_id)
     await publish_dpp_deleted(dpp_id)
     return {"detail": f"DPP {dpp_id} deleted successfully"}
 

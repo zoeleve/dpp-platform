@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getPublicDPP } from '../services/api';
+import { getPublicDPP, publicDocumentUrl } from '../services/api';
+import DocumentList from '../components/DocumentList';
 import PassportDetails from '../components/PassportDetails';
 import EventList from '../components/EventList';
 import TraceabilityView from '../components/TraceabilityView';
@@ -46,6 +47,12 @@ function PublicPassportPage() {
         <>
           <h1 style={{ margin: '16px 0 20px', fontSize: '1.8rem', wordBreak: 'break-word' }}>{dpp.title}</h1>
           <PassportDetails dpp={dpp} productId={dpp.product_id} />
+          {dpp.documents.length > 0 && (
+            <>
+              <h3 style={{ marginTop: '32px' }}>{t('tab_documents')}</h3>
+              <DocumentList documents={dpp.documents} hrefFor={doc => publicDocumentUrl(token, doc.id)} />
+            </>
+          )}
           <div style={{ marginTop: '32px' }}>
             <TraceabilityView title={dpp.title} components={dpp.components} events={dpp.events} hrefFor={hrefFor} />
           </div>

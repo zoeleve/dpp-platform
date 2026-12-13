@@ -124,6 +124,13 @@ export const getPublicLink = (dpp_id) => api.get(`/dpp/json/${dpp_id}/public-lin
 export const createPublicLink = (dpp_id) => api.post(`/dpp/json/${dpp_id}/public-link`);
 export const deletePublicLink = (dpp_id) => api.delete(`/dpp/json/${dpp_id}/public-link`);
 export const getPublicDPP = (token) => api.get(`/dpp/public/${token}`);
+export const publicDocumentUrl = (token, id) => `${BASE_URL}/dpp/public/${token}/documents/${id}`;
+
+// --- Documents ---
+export const getDPPDocuments = (dpp_id) => api.get(`/dpp/json/${dpp_id}/documents`);
+export const addDPPDocument = (dpp_id, form) => api.post(`/dpp/json/${dpp_id}/documents`, form);
+export const removeDPPDocument = (dpp_id, id) => api.delete(`/dpp/json/${dpp_id}/documents/${id}`);
+export const getDPPDocumentFile = (dpp_id, id) => api.get(`/dpp/json/${dpp_id}/documents/${id}/file`, { responseType: 'blob' });
 
 // Imported files need the token, so a plain <img src> or link cannot load them
 export const getDPPFile = (path) => api.get(path, { responseType: 'blob' });

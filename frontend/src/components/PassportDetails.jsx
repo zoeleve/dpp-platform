@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import ValueRenderer from './ValueRenderer';
+import VisibilityBadge from './VisibilityBadge';
+import { TEMPLATES, missingFields } from '../config/templates';
 
 const Field = ({ label, children }) => (
   <div>
@@ -9,14 +11,18 @@ const Field = ({ label, children }) => (
 );
 
 // Used by the logged-in passport page and by the public one
-function PassportDetails({ dpp, productId }) {
+function PassportDetails({ dpp, productId, checkTemplate }) {
   const { t } = useTranslation();
   const description = dpp.description || dpp.dpp_data?.description || dpp.attributes?.description;
+  const category = TEMPLATES[dpp.category] ? dpp.category : null;
+  // Only for whoever can fill the gaps
+  const missing = checkTemplate && category ? missingFields(category, dpp.submodels) : [];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <div className="card field-grid">
         <Field label={t('product_id')}>{productId}</Field>
+        {category && <Field label={t('category')}>{t(`category_${category}`)}</Field>}
         <Field label={t('manufacturer')}>{dpp.manufacturer}</Field>
         <Field label={t('model_number')}>{dpp.model_number}</Field>
         <Field label={t('serial_number')}>{dpp.serial_number}</Field>
@@ -29,13 +35,19 @@ function PassportDetails({ dpp, productId }) {
         </div>
       )}
 
+      {missing.length > 0 && (
+        <p className="notice">{t('template_missing', { count: missing.length, names: missing.join(', ') })}</p>
+      )}
+
+      {dpp.hidden_sections > 0 && <p className="notice">{t('hidden_sections', { count: dpp.hidden_sections })}</p>}
+
       {dpp.submodels?.length > 0 && (
         <div>
           <h3>{t('submodels')}</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {dpp.submodels.map((sm, index) => (
               <div key={index} className="card" style={{ padding: '20px' }}>
-                <h4 style={{ margin: 0 }}>{sm.idShort || `Submodel #${index + 1}`}</h4>
+                <h4 style={{ margin: 0 }}>{sm.idShort || `Submodel #${index + 1}`} <VisibilityBadge visibility={sm.visibility} /></h4>
                 {sm.semanticId && <div style={{ fontSize: '0.8rem', color: 'var(--secondary-color)', wordBreak: 'break-all' }}><ValueRenderer value={sm.semanticId} /></div>}
                 {Object.keys(sm.submodelElements || {}).length > 0 ? (
                   <dl className="element-list">

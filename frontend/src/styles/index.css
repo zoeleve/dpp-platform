@@ -367,3 +367,12 @@ a.btn-primary:hover { color: white; }
 .journey > li::before { content: counter(step); position: absolute; top: 6px; left: 10px; font-size: 0.75rem; font-weight: 700; color: var(--secondary-color); }
 .journey-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-bottom: 4px; border-radius: 50%; background: var(--primary-light); color: var(--primary-color); }
 
+.visibility-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; background: var(--secondary-light); color: var(--secondary-hover); }
+.visibility-badge.private { background: #fee2e2; color: #991b1b; }
+.document-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.document-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 16px; margin: 0; }
+.document-name { flex: 1; min-width: 160px; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.document-name span { font-size: 0.85rem; color: var(--text-secondary); }
+.notice { padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--background-color); color: var(--text-secondary); }
+.submodel-visibility { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.85rem; color: var(--text-secondary); }
+.submodel-visibility select { width: auto; }

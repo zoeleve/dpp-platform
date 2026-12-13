@@ -10,8 +10,9 @@ import TraceabilityTab from '../components/TraceabilityTab';
 import HistoryTimeline from '../components/HistoryTimeline';
 import PassportDetails from '../components/PassportDetails';
 import PublicLinkModal from '../components/PublicLinkModal';
+import DocumentsTab from '../components/DocumentsTab';
 
-const TABS = ['details', 'traceability', 'history'];
+const TABS = ['details', 'documents', 'traceability', 'history'];
 
 function PassportView({ id }) {
   const { t } = useTranslation();
@@ -79,7 +80,8 @@ function PassportView({ id }) {
         ))}
       </div>
 
-      {tab === 'details' && <PassportDetails dpp={dpp} productId={dpp.dpp_uuid || dpp.product_id} />}
+      {tab === 'details' && <PassportDetails dpp={dpp} productId={dpp.dpp_uuid || dpp.product_id} checkTemplate={canEdit} />}
+      {tab === 'documents' && <DocumentsTab dppId={dpp.id} />}
       {tab === 'traceability' && <TraceabilityTab dpp={dpp} />}
       {tab === 'history' && <HistoryTimeline dppId={dpp.id} />}
 

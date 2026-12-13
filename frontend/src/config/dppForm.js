@@ -1,5 +1,7 @@
 // Conversion between a passport as the API has it and as the form edits it
 
+import { TEMPLATES } from './templates';
+
 let lastId = 0;
 export const newRow = (key = '', value = '') => ({ id: ++lastId, key, value });
 
@@ -13,12 +15,14 @@ export const fromDPP = (dpp = {}) => {
     fields: {
       ...Object.fromEntries(FIELDS.map(name => [name, dpp[name] || ''])),
       product_id: dpp.product_id || dpp.dpp_uuid || '',
+      category: dpp.category || '',
       description: attributes.description || '',
     },
     submodels: (dpp.submodels || []).map(sm => ({
       id: newRow().id,
       idShort: sm.idShort || '',
       semanticId: sm.semanticId || '',
+      visibility: sm.visibility || 'public',
       rows: Object.entries(sm.submodelElements || {}).map(([key, value]) => newRow(key, value)),
     })),
   };
@@ -48,13 +52,37 @@ export const toPayload = ({ description, ...fields }, submodels, attributes = {}
 
   return {
     ...fields,
+    category: fields.category || null,
     attributes: rest,
     submodels: submodels.map(sm => ({
       idShort: sm.idShort.trim(),
       semanticId: sm.semanticId,
+      visibility: sm.visibility || 'public',
       submodelElements: Object.fromEntries(
         sm.rows.filter(row => row.key.trim()).map(row => [row.key.trim(), row.value])
       ),
     })),
   };
+};
+
+// Adds what the chosen template expects and takes back what another template
+// added and nobody filled in. Anything typed stays.
+export const applyTemplate = (submodels, category) => {
+  const kept = submodels
+    .map(sm => ({ ...sm, rows: sm.rows.filter(row => !row.template || hasValue(row.value)) }))
+    .filter(sm => !sm.template || sm.rows.length > 0);
+
+  for (const { idShort, visibility, elements } of TEMPLATES[category] || []) {
+    let index = kept.findIndex(sm => sm.idShort.trim() === idShort);
+    if (index < 0) {
+      index = kept.push({ id: newRow().id, idShort, semanticId: '', visibility, rows: [], template: true }) - 1;
+    }
+    const names = kept[index].rows.map(row => row.key.trim());
+    kept[index] = {
+      ...kept[index],
+      rows: [...kept[index].rows,
+        ...elements.filter(name => !names.includes(name)).map(name => ({ ...newRow(name), template: true }))],
+    };
+  }
+  return kept;
 };

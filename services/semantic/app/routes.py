@@ -6,6 +6,7 @@ from app.graph_view import build_view
 from app.schemas import SPARQLQueryRequest, SPARQLQueryResponse
 from app.snapshot import to_turtle
 from app.store import Store, get_store
+from app.visibility import PRIVATE, PROFESSIONAL, PROFESSIONAL_SUBROLES, PUBLIC, filter_snapshot
 from loguru import logger
 import re
 
@@ -127,7 +128,11 @@ async def get_dpp_graph_visualization(
 
     try:
         # 3. Generate RDF on-the-fly, so drafts render without being in Fuseki
-        rdf_data = to_turtle(dpp)
+        if current_user.is_admin or dpp["owner_id"] == current_user.id:
+            level = PRIVATE
+        else:
+            level = PROFESSIONAL if current_user.subrole in PROFESSIONAL_SUBROLES else PUBLIC
+        rdf_data = to_turtle(filter_snapshot(dpp, level))
 
         return build_view(rdf_data)
 

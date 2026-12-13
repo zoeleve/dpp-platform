@@ -20,6 +20,7 @@ class CurrentUser:
     id: int
     username: str
     role: str
+    subrole: str = ""
 
     @property
     def is_admin(self) -> bool:
@@ -47,4 +48,4 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return CurrentUser(payload["user_id"], payload["sub"], payload.get("role", ""))
+    return CurrentUser(payload["user_id"], payload["sub"], payload.get("role", ""), payload.get("subrole") or "")

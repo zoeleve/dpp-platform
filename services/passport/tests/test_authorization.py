@@ -79,7 +79,8 @@ def dpps(tmp_path, monkeypatch):
                 title=name,
                 owner_id=USERS["owner"].id,
                 is_published=name == PUBLISHED,
-                dpp_data={"manufacturer": "Acme"},
+                # others get only the files a passport refers to
+                dpp_data={"manufacturer": "Acme", "manual": f"/dpp/files/static/{name}/doc.txt"},
             )
             for name in (DRAFT, PUBLISHED, MANUAL)
         }

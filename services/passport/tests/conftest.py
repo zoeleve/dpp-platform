@@ -26,6 +26,7 @@ _stand_in("app.utils.generic_extractor", "auto_extract_fields")
 from app.main import app
 from app.events import publisher
 from app.configs.config import settings
+from app.db.database_postgre import engine
 from tests.keys import make_key_pair, make_token
 
 real_publish = publisher._publish
@@ -41,6 +42,18 @@ def published(monkeypatch):
 
     monkeypatch.setattr(publisher, "_publish", record)
     return events
+
+
+@pytest_asyncio.fixture
+async def running_database():
+    """For tests against the database of a running stack; a lone run, as on GitHub, has none."""
+    try:
+        async with engine.connect():
+            pass
+    except OSError:
+        pytest.skip("needs the database of a running stack")
+    yield
+    await engine.dispose()  # each test has its own event loop: do not reuse connections
 
 
 @pytest_asyncio.fixture

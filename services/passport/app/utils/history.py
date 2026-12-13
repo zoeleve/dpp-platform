@@ -54,6 +54,8 @@ def _flatten(value: Any, path: str, out: Dict[str, Any]) -> None:
                 continue
             name = f"submodels.{submodel.get('idShort') or index}"
             _flatten(submodel.get("semanticId"), f"{name}.semanticId", out)
+            if submodel.get("visibility") not in (None, "public"):
+                out[f"{name}.visibility"] = submodel["visibility"]
             _flatten(submodel.get("submodelElements"), name, out)
     elif isinstance(value, dict):
         for key, item in value.items():

@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from sqlalchemy import text
 from app.configs.config import settings
-from app.routers import system, dpp_json, dpp_file, dpp_export, dpp_history, dpp_public, dpp_components
+from app.routers import system, dpp_json, dpp_file, dpp_export, dpp_history, dpp_public, dpp_components, dpp_documents
 from app.db.database_postgre import Base, engine
 from prometheus_fastapi_instrumentator import Instrumentator
 from app.utils.tokens import load_keys
@@ -35,6 +35,7 @@ app.include_router(dpp_json.router)
 app.include_router(dpp_history.router)
 app.include_router(dpp_public.router)
 app.include_router(dpp_components.router)
+app.include_router(dpp_documents.router)
 app.include_router(dpp_file.router)
 app.include_router(dpp_export.router)
 app.include_router(system.router)

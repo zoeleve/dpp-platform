@@ -11,6 +11,9 @@ Asset Administration Shell (AAS) data model.
 - Trace each product: change history and lifecycle events such as repair or recycling
 - Link a product to the passports of its components and follow its journey as a diagram
 - Share a published passport through a public link and QR code, readable without login
+- Decide per submodel and per document who sees it: everyone, professionals, or only the owner
+- Attach declarations of conformity, manuals and certificates (PDF, PNG, JPEG)
+- Start from a product category template and see which fields are still empty
 - Explore each passport as an RDF graph and query published ones with SPARQL
 - Manage users and roles, in English or Greek
 
@@ -36,6 +39,25 @@ All data shown is fictional.
 **Public page** opened from the QR code, on a phone, without login.
 
 <img src="docs/screenshots/public-mobile.jpg" alt="Public passport on a phone showing components and journey" width="300">
+
+## Who sees what
+
+A draft is seen by its owner and admins. Publishing lets others see it, and each
+submodel and document then has its own audience:
+
+| Visibility | Who |
+|---|---|
+| Everyone | any reader, including the public page |
+| Professionals | users whose sub-role is manufacturer, technician, distributor, recycler, inspector, auditor or partner (an admin assigns it) |
+| Only me and admins | the owner and admins |
+
+This applies to the passport, the JSON and PDF exports, files from imported AASX
+packages, documents, the graph and search. Only public submodels are written to
+Fuseki, so SPARQL queries never reach the rest. Lifecycle events, including their
+text, are not covered: they appear on the public page.
+
+The category templates (battery, electronics, textile) are examples to adapt. They
+are not the legal requirements of any regulation.
 
 ## Architecture
 
