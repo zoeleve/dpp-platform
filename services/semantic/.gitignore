@@ -1,0 +1,7 @@
+# Proprietary business logic
+/app/rdf_converter.py
+
+__pycache__/
+.env
+/keys/
+*.pem

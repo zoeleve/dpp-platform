@@ -22,8 +22,7 @@ async def test_full_dpp_lifecycle(client: AsyncClient, auth_headers: dict):
     2. Retrieve DPP (Read)
     3. Update DPP
     4. Search DPP
-    5. Verify Semantic Graph (Fuseki Sync)
-    6. Delete DPP
+    5. Delete DPP
     """
     
     # --- 0. Cleanup (Ensure clean state) ---
@@ -60,17 +59,10 @@ async def test_full_dpp_lifecycle(client: AsyncClient, auth_headers: dict):
     assert len(results) >= 1
     assert results[0]["title"] == "Updated Pytest Product"
 
-    # --- 5. Check Graph (Semantic) ---
-    # Note: Graph generation is async. In a real test, we might need a retry loop.
-    graph_res = await client.get(f"/dpp/sparql/graph/{dpp_id}", headers=auth_headers)
-    assert graph_res.status_code == 200 
-    # Optional: Check content if sync is fast enough
-    # assert len(graph_res.json()["nodes"]) > 0
-
-    # --- 6. Delete DPP ---
+    # --- 5. Delete DPP ---
     del_res = await client.delete(f"/dpp/json/{dpp_id}", headers=auth_headers)
     assert del_res.status_code == 200
 
-    # --- 7. Verify Deletion ---
+    # --- 6. Verify Deletion ---
     get_res_after = await client.get(f"/dpp/json/{dpp_id}", headers=auth_headers)
     assert get_res_after.status_code == 404

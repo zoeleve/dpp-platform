@@ -15,6 +15,7 @@ from loguru import logger
 from app.db.database_postgre import get_db
 from app.models.dpp import DPP
 from app.models.user import User
+from app.events.publisher import publish_dpp_upserted
 from app.schemas.dpp import DPPBase
 from app.utils.generic_extractor import auto_extract_fields
 from app.utils.jwt_handler import get_current_active_user
@@ -227,6 +228,7 @@ async def upload_aasx(
         db.add(new_dpp)
         await db.commit()
         await db.refresh(new_dpp)
+        await publish_dpp_upserted(new_dpp)
 
         logger.info(f"Stored DPP record: {new_dpp.dpp_uuid} ({title})")
 

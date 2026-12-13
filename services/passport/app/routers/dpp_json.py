@@ -1,5 +1,5 @@
 # app/routers/dpp_json.py
-from fastapi import APIRouter, HTTPException, Depends, status, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Depends, status
 from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_, and_
@@ -21,22 +21,10 @@ from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
 from app.routers.dpp_file import has_static_folder
 from app.utils.dpp_search_engine import search_dpps
-from app.utils.rdf_converter import convert_dpp_to_rdf
-from app.utils.sparql_client import update_fuseki_graph
+from app.events.publisher import publish_dpp_upserted, publish_dpp_deleted
 from loguru import logger
 
 router = APIRouter(prefix="/dpp/json", tags=["DPP JSON"])
-
-async def sync_dpp_to_fuseki(dpp: DPP):
-    """
-    Helper function to convert DPP to RDF and upload to Fuseki.
-    """
-    try:
-        rdf_data = convert_dpp_to_rdf(dpp)
-        await update_fuseki_graph(dpp.dpp_uuid, rdf_data)
-        logger.info(f"Successfully synced DPP {dpp.dpp_uuid} to Fuseki.")
-    except Exception as e:
-        logger.error(f"Failed to sync DPP {dpp.dpp_uuid} to Fuseki: {e}")
 
 def to_dpp_response(dpp: DPP, current_user: User) -> DPPResponse:
     """
@@ -84,7 +72,6 @@ async def get_dpp_stats(
 @router.post("/", response_model=DPPResponse)
 async def create_dpp(
     dpp: DPPCreate, 
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
@@ -122,9 +109,7 @@ async def create_dpp(
     await db.commit()
     await db.refresh(new_dpp)
 
-    # Sync to Fuseki in background
-    # TEMPORARILY DISABLED: Fuseki is offline
-    # background_tasks.add_task(sync_dpp_to_fuseki, new_dpp)
+    await publish_dpp_upserted(new_dpp)
 
     return to_dpp_response(new_dpp, current_user)
 
@@ -148,7 +133,6 @@ async def get_dpp(
 async def update_dpp(
     dpp_id: int, 
     update_data: DPPUpdate, 
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
@@ -197,9 +181,7 @@ async def update_dpp(
     await db.commit()
     await db.refresh(dpp)
 
-    # Sync to Fuseki in background
-    # TEMPORARILY DISABLED: Fuseki is offline
-    # background_tasks.add_task(sync_dpp_to_fuseki, dpp)
+    await publish_dpp_upserted(dpp)
 
     return to_dpp_response(dpp, current_user)
 
@@ -207,7 +189,6 @@ async def update_dpp(
 @router.put("/{dpp_id}/publish", response_model=DPPStatus)
 async def publish_dpp(
         dpp_id: int,
-        background_tasks: BackgroundTasks,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_active_user)
 ):
@@ -234,9 +215,7 @@ async def publish_dpp(
     await db.commit()
     await db.refresh(dpp)
 
-    # Sync to Fuseki in background (to update status)
-    # TEMPORARILY DISABLED: Fuseki is offline
-    # background_tasks.add_task(sync_dpp_to_fuseki, dpp)
+    await publish_dpp_upserted(dpp)
 
     return DPPStatus(
         dpp_uuid=dpp.dpp_uuid,
@@ -248,7 +227,6 @@ async def publish_dpp(
 @router.put("/{dpp_id}/unpublish", response_model=DPPStatus)
 async def unpublish_dpp(
         dpp_id: int,
-        background_tasks: BackgroundTasks,
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_active_user)
 ):
@@ -275,9 +253,7 @@ async def unpublish_dpp(
     await db.commit()
     await db.refresh(dpp)
 
-    # Sync to Fuseki in background (to update status)
-    # TEMPORARILY DISABLED: Fuseki is offline
-    # background_tasks.add_task(sync_dpp_to_fuseki, dpp)
+    await publish_dpp_upserted(dpp)
 
     return DPPStatus(
         dpp_uuid=dpp.dpp_uuid,
@@ -300,12 +276,9 @@ async def delete_dpp(
     if current_user.role != Role.ADMIN and dpp.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this DPP")
 
-    # TODO: Also delete from Fuseki?
-    # For now, we just delete from PostgreSQL. 
-    # To delete from Fuseki, we would need a DELETE SPARQL update.
-
     await db.delete(dpp)
     await db.commit()
+    await publish_dpp_deleted(dpp_id)
     return {"detail": f"DPP {dpp_id} deleted successfully"}
 
 

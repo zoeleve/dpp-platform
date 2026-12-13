@@ -20,6 +20,43 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
+  # Event stream between passport and semantic
+  redis:
+    image: redis:7-alpine
+    restart: always
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dpp-net
+    volumes:
+      - redis_data:/data
+
+  # RDF graphs and SPARQL, fed by events
+  semantic:
+    build: ./services/semantic
+    restart: always
+    ports:
+      - "8001:8000" # For the Vite dev proxy
+    depends_on:
+      redis:
+        condition: service_healthy
+      fuseki:
+        condition: service_started
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      FUSEKI_HOST: fuseki
+      FUSEKI_PASSWORD: admin
+      JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
+    volumes:
+      # Only the public key: this service verifies tokens, it cannot create them
+      - ./services/passport/keys/jwt_public.pem:/run/keys/jwt_public.pem:ro
+    networks:
+      - dpp-net
+
   # 1. Apache Jena Fuseki Service (Semantic Store)
   fuseki:
     image: secoresearch/fuseki:latest
@@ -47,9 +84,9 @@ services:
     ports:
       - "8000:8000" # Expose for direct access if needed
     depends_on:
-      fuseki:
-        condition: service_started
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     env_file:
       - ./services/passport/.env
@@ -60,7 +97,7 @@ services:
       POSTGRES_USER: dpp
       POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-dpp_local_dev}
       POSTGRES_DB: dpp
-      FUSEKI_HOST: fuseki
+      REDIS_URL: redis://redis:6379/0
       JWT_PRIVATE_KEY_FILE: /run/keys/jwt_private.pem
       JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
     volumes:
@@ -92,6 +129,7 @@ services:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - backend
+      - semantic
       - frontend
     networks:
       - dpp-net
@@ -176,3 +214,4 @@ volumes:
   grafana_data:
   dpp_uploads:
   loki_data:
+  redis_data:

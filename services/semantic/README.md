@@ -1,11 +1,15 @@
 # semantic service
 
-Not split out yet. The code still lives in `services/passport`.
+RDF graphs and SPARQL queries for DPPs.
 
-Will own: the RDF data in Fuseki.
-Routes: `/dpp/sparql`.
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/dpp/sparql/query` | SPARQL SELECT against Fuseki |
+| `GET` | `/dpp/sparql/graph/{id}` | Graph of one DPP (nodes and edges) |
 
-Moves here: `app/routers/dpp_sparql.py`, `app/schemas/dpp_sparql.py`,
-`app/utils/rdf_converter.py`, `app/utils/sparql_client.py`.
+- Never reads the passport database. It builds its own copy in Redis from `dpp.events`.
+- Only published DPPs are in Fuseki. Drafts can be viewed as a graph, not queried.
+- Verifies tokens with the public key only. A deactivated user keeps access until the token expires.
+- `app/rdf_converter.py` is proprietary and ignored by git.
 
-Gets DPP changes from passport through events; it must not read the passport database.
+Tests: `docker compose exec semantic pytest`

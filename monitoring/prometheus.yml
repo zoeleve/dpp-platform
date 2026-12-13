@@ -9,6 +9,13 @@ scrape_configs:
         labels:
           app_name: "dpp-backend"
 
+  - job_name: 'dpp-semantic'
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['semantic:8000']
+        labels:
+          app_name: "dpp-semantic"
+
   - job_name: 'node-exporter'
     scrape_interval: 5s
     static_configs:

@@ -5,9 +5,9 @@ Digital Product Passport platform, moving step by step to microservices.
 | Path | Contents |
 |---|---|
 | `frontend/` | React app |
-| `services/passport/` | FastAPI backend (still includes auth and semantic code) |
+| `services/passport/` | FastAPI: DPPs, files, export (still includes auth) |
 | `services/auth/` | planned |
-| `services/semantic/` | planned |
+| `services/semantic/` | FastAPI: RDF graphs and SPARQL |
 | `libs/common/` | planned shared code |
 | `gateway/` | nginx reverse proxy |
 | `monitoring/` | Prometheus, Promtail, Loki config |
@@ -39,5 +39,20 @@ docker compose exec postgres psql -U dpp -d dpp -c "UPDATE users SET role='ADMIN
 3. Split out `semantic`
 4. Split out `auth`
 
-Some modules under `services/passport/app/utils/` are listed in that service's
-`.gitignore` as proprietary. A fresh clone needs them added separately.
+## Events
+
+passport publishes `dpp.upserted` and `dpp.deleted` to the Redis stream `dpp.events`.
+semantic keeps its own copy from them and writes only published DPPs to Fuseki.
+
+To fill or repair semantic (first run, or after Redis was down):
+
+```powershell
+docker compose exec backend python -m scripts.publish_all_dpps
+```
+
+Known limit: an event that fails to publish is only logged. The command above
+resends existing DPPs, but cannot resend a delete.
+
+Some modules are listed in a service's `.gitignore` as proprietary
+(`services/passport/app/utils/`, `services/semantic/app/rdf_converter.py`).
+A fresh clone needs them added separately.

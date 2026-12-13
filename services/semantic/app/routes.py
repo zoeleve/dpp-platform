@@ -1,18 +1,13 @@
 from fastapi import APIRouter, HTTPException, Depends, status
-from app.utils.jwt_handler import get_current_active_user
-from app.models.user import User
-from app.models.dpp import DPP
-from app.db.database_postgre import get_db
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from app.utils.sparql_client import execute_sparql_query, SPARQLException, RDF_BASE_URI
-from app.utils.rdf_converter import convert_dpp_to_rdf
-from app.schemas.dpp_sparql import SPARQLQueryRequest, SPARQLQueryResponse
-from app.configs.roles import Role
+from app.auth import CurrentUser, get_current_user
+from app import fuseki
+from app.fuseki import SPARQLException, RDF_BASE_URI
+from app.schemas import SPARQLQueryRequest, SPARQLQueryResponse
+from app.snapshot import to_turtle
+from app.store import Store, get_store
 from loguru import logger
 from rdflib import Graph
 import rdflib.term
-from app.configs.config import settings
 import re
 from urllib.parse import unquote
 
@@ -22,8 +17,8 @@ router = APIRouter(prefix="/dpp/sparql", tags=["DPP SPARQL"])
 @router.post("/query", response_model=SPARQLQueryResponse)
 async def sparql_query_execution(
         request: SPARQLQueryRequest,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_active_user)
+        store: Store = Depends(get_store),
+        current_user: CurrentUser = Depends(get_current_user)
 ):
     """
     Executes a raw SPARQL SELECT query against the semantic store (Fuseki).
@@ -46,7 +41,7 @@ async def sparql_query_execution(
         )
 
     # 2. Access Control Logic
-    if current_user.role != Role.ADMIN:
+    if not current_user.is_admin:
         # Strip comments and string literals before authorization check to prevent
         # bypass via embedding a valid UUID inside a comment or string literal
         clean_for_auth = re.sub(r'#[^\n]*', '', request.query)
@@ -67,9 +62,7 @@ async def sparql_query_execution(
             # Extract UUID (remove sub-paths like /Submodel)
             dpp_uuid = uuid_part.split("/")[0]
             
-            # Check DB
-            result = await db.execute(select(DPP).where(DPP.dpp_uuid == dpp_uuid))
-            dpp = result.scalar_one_or_none()
+            dpp = await store.get_by_uuid(dpp_uuid)
             
             if not dpp:
                 raise HTTPException(
@@ -78,7 +71,7 @@ async def sparql_query_execution(
                 )
             
             # STRICT CHECK: Must be Published
-            if not dpp.is_published:
+            if not dpp["is_published"]:
                 # Optional: Allow owner to see their own drafts?
                 # For now, we implement "Only Publish" as requested.
                 # If you want to allow owners, uncomment:
@@ -90,10 +83,7 @@ async def sparql_query_execution(
 
     # 3. Execution via the client
     try:
-        # The execute_sparql_query sends the request to Fuseki
-        raw_results = await execute_sparql_query(
-            request.query, current_user
-        )
+        raw_results = await fuseki.query(request.query)
 
         # Return the raw results from Fuseki
         return SPARQLQueryResponse(
@@ -120,27 +110,26 @@ async def sparql_query_execution(
 @router.get("/graph/{dpp_id}")
 async def get_dpp_graph_visualization(
     dpp_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    store: Store = Depends(get_store),
+    current_user: CurrentUser = Depends(get_current_user)
 ):
     """
     Returns the RDF graph for a specific DPP in a format suitable for visualization
     (Nodes and Edges JSON).
     """
-    # 1. Get DPP UUID from DB
-    dpp = await db.get(DPP, dpp_id)
+    # 1. Get the DPP from the local copy
+    dpp = await store.get(dpp_id)
     if not dpp:
         raise HTTPException(status_code=404, detail="DPP not found")
     
     # Access Control: Admin can see everything, others check ownership/published status
-    if current_user.role != Role.ADMIN:
-        if not dpp.is_published and dpp.owner_id != current_user.id:
+    if not current_user.is_admin:
+        if not dpp["is_published"] and dpp["owner_id"] != current_user.id:
             raise HTTPException(status_code=403, detail="Not authorized to view this unpublished DPP")
 
     try:
-        # 3. Generate RDF on-the-fly from PostgreSQL data
-        # This ensures the graph is available immediately even if Fuseki sync is pending
-        rdf_data = convert_dpp_to_rdf(dpp)
+        # 3. Generate RDF on-the-fly, so drafts render without being in Fuseki
+        rdf_data = to_turtle(dpp)
 
         # 4. Parse RDF using rdflib
         g = Graph()

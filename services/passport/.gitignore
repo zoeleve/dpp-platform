@@ -225,4 +225,3 @@ __marimo__/
 # Proprietary business logic
 app/utils/dpp_search_engine.py
 app/utils/generic_extractor.py
-app/utils/rdf_converter.py

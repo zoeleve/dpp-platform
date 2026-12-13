@@ -2,10 +2,26 @@ import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
 from app.main import app
+from app.events import publisher
 import os
 
 TEST_USERNAME = os.getenv("API_USERNAME", "zoe")
 TEST_PASSWORD = os.getenv("API_PASSWORD", "test")
+
+real_publish = publisher._publish
+
+
+@pytest.fixture(autouse=True)
+def published(monkeypatch):
+    """Tests never write to the real event stream; they can inspect this list."""
+    events = []
+
+    async def record(event_type, data):
+        events.append((event_type, data["id"]))
+
+    monkeypatch.setattr(publisher, "_publish", record)
+    return events
+
 
 @pytest_asyncio.fixture
 async def client():
