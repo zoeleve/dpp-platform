@@ -56,7 +56,7 @@ semantic keeps its own copy from them and writes only published DPPs to Fuseki.
 To fill or repair semantic (first run, or after Redis was down):
 
 ```powershell
-docker compose exec backend python -m scripts.publish_all_dpps
+docker compose exec passport python -m scripts.publish_all_dpps
 ```
 
 Known limit: an event that fails to publish is only logged. The command above

@@ -100,7 +100,7 @@ services:
       - fuseki_data:/fuseki/databases
 
   # 2. FastAPI Backend Service (Your Application)
-  backend:
+  passport:
     build: ./services/passport
     restart: always
     ports:
@@ -136,7 +136,7 @@ services:
     restart: always
     # No ports exposed directly, Nginx handles it via internal network
     depends_on:
-      - backend
+      - passport
     networks:
       - dpp-net
 
@@ -150,7 +150,7 @@ services:
       - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - auth
-      - backend
+      - passport
       - semantic
       - frontend
     networks:

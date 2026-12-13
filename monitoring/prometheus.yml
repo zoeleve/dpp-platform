@@ -2,12 +2,12 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'dpp-backend'
+  - job_name: 'dpp-passport'
     scrape_interval: 5s
     static_configs:
-      - targets: ['backend:8000']
+      - targets: ['passport:8000']
         labels:
-          app_name: "dpp-backend"
+          app_name: "dpp-passport"
 
   - job_name: 'dpp-semantic'
     scrape_interval: 5s

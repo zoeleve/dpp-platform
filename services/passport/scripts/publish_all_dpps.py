@@ -1,7 +1,7 @@
 """
 Publishes the current state of every DPP, to fill or repair the semantic service.
 
-    docker compose exec backend python -m scripts.publish_all_dpps
+    docker compose exec passport python -m scripts.publish_all_dpps
 """
 import asyncio
 

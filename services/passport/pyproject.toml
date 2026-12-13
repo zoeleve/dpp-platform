@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "dpp-backend"
+name = "dpp-passport"
 version = "0.1.0"
 description = "Digital Product Passport Management Backend"
 authors = ["Zoe Levesanou <zoe@example.com>"]
