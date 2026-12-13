@@ -17,12 +17,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
-      '/auth': {
+      '/auth/': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true,
         secure: false,
       },
-      '/users': {
+      '/users/': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true,
         secure: false,

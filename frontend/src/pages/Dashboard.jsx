@@ -603,14 +603,14 @@ function Dashboard() {
 
       {!loading && !error && (
         <div style={{ overflowX: 'auto', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-            <table style={{ marginTop: 0 }}>
+            <table className="data-table" style={{ marginTop: 0 }}>
             <thead>
                 <tr>
                 <th style={{ width: '80px' }}>{t('id')}</th>
                 <th>{t('title')}</th>
                 <th>{t('product_id')}</th>
                 <th>{t('status')}</th>
-                <th style={{ width: '300px', textAlign: 'right' }}>{t('actions')}</th>
+                <th style={{ textAlign: 'right' }}>{t('actions')}</th>
                 </tr>
             </thead>
             <tbody>
@@ -638,7 +638,7 @@ function Dashboard() {
                         </span>
                     </td>
                     <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end' }}>
                             <button
                                 onClick={() => setSelectedGraphId(dpp.id || dpp.dpps_id)}
                                 className="btn-secondary"

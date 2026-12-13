@@ -272,7 +272,7 @@ function UserManagement() {
         </div>
       ) : (
         <div style={{ overflowX: 'auto', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
-            <table style={{ marginTop: 0 }}>
+            <table className="data-table" style={{ marginTop: 0 }}>
             <thead>
                 <tr>
                 <th style={{ width: '60px' }}>{t('id')}</th>
@@ -282,7 +282,7 @@ function UserManagement() {
                 <th>{t('role')}</th>
                 <th>{t('subrole')}</th>
                 <th>{t('status')}</th>
-                <th style={{ width: '180px', textAlign: 'right' }}>{t('actions')}</th>
+                <th style={{ textAlign: 'right' }}>{t('actions')}</th>
                 </tr>
             </thead>
             <tbody>
@@ -292,7 +292,7 @@ function UserManagement() {
                       <td style={{ fontWeight: '600', color: 'var(--text-secondary)' }}>{user.id}</td>
                       <td style={{ fontWeight: '500' }}>{user.username}</td>
                       <td>{user.full_name}</td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{user.email}</td>
+                      <td style={{ color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{user.email}</td>
                       <td>
                           <span style={{
                               padding: '4px 8px',
@@ -320,7 +320,7 @@ function UserManagement() {
                           </span>
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end' }}>
                           <button
                               onClick={() => handleToggleStatus(user)}
                               className="btn-secondary"

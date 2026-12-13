@@ -334,7 +334,7 @@ const Layout = () => {
           marginTop: isMobile ? '60px' : '0',
           transition: 'margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1)', 
           padding: isMobile ? '20px' : '40px',
-          width: '100%' /* Ensure it takes full width */
+          minWidth: 0 /* Lets wide content shrink or scroll inside instead of widening the page */
       }}>
         <Outlet />
       </div>
