@@ -66,9 +66,11 @@ src/
 ### Prerequisites
 
 - Node.js 18+
-- A running DPP backend (set via `VITE_API_URL`)
+- The backend services running (see the [root README](../README.md))
 
 ### Install & run
+
+From the `frontend/` folder:
 
 ```bash
 npm install
@@ -77,11 +79,11 @@ npm run dev
 
 ### Environment variables
 
-Create a `.env` file at the root:
+`VITE_API_URL` in `.env` is the base URL of the API:
 
-```env
-VITE_API_URL=http://localhost:8000
-```
+- `http://localhost/api` (current value): requests go through the nginx gateway, in Docker
+  and from the dev server while the stack is running.
+- empty: the Vite dev server proxies requests straight to the services (see `vite.config.js`).
 
 ### Run tests
 

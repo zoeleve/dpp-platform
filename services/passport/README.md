@@ -1,146 +1,55 @@
-# DPP Management Platform — Backend
+# passport service
 
-REST API for managing **Digital Product Passports (DPP)** following the [Asset Administration Shell (AAS)](https://www.plattform-i40.de/PI40/Redaktion/EN/Downloads/Publikation/Details-of-the-Asset-Administration-Shell-Part1.html) data schema. Supports JSON-based CRUD, AASX file ingestion, SPARQL queries against a semantic store, and PDF export.
+The core of the platform: Digital Product Passports, AASX import, search and export.
+FastAPI with PostgreSQL (passport data as JSONB).
 
-## Tech Stack
+Accounts and login belong to [`auth`](../auth/README.md), graphs and SPARQL to
+[`semantic`](../semantic/README.md). See the [root README](../../README.md) to run the platform.
 
-| Layer | Technology |
-|---|---|
-| API | FastAPI + Uvicorn (async) |
-| Database | PostgreSQL (JSONB for DPP data) |
-| Semantic Store | Apache Jena Fuseki (RDF / SPARQL) |
-| Auth | JWT (Bearer token) |
-| Observability | Prometheus · Grafana · Loki · Promtail |
-| Reverse Proxy | Nginx |
-| Dependency Mgmt | Poetry |
+## API
 
-## Requirements
-
-- Python 3.11+
-- Docker & Docker Compose
-- Poetry
-
-## Setup
-
-### 1. Clone & configure environment
-
-```bash
-git clone <repository-url>
-cd dpp-platform/services/passport
-cp .env.example .env
-```
-
-Edit `.env` with your values (see `.env.example` for all required variables).
-
-### 2. Run with Docker Compose
-
-```bash
-docker compose up --build
-```
-
-| Service | URL |
-|---|---|
-| API | http://localhost (via Nginx) |
-| API direct | http://localhost:8000 |
-| Swagger UI | http://localhost:8000/docs |
-| Fuseki | http://localhost:3030 |
-| Prometheus | http://localhost:9090 |
-| Grafana | http://localhost:3001 |
-
-> Run `docker compose` from the repository root; the compose file lives there.
-
-### 3. Run locally (without Docker)
-
-```bash
-poetry install
-poetry run uvicorn app.main:app --reload
-```
-
-## API Overview
-
-All endpoints except `/auth/login` require a `Bearer` token.
-
-### Authentication
+Every request needs a `Bearer` token issued by `auth`.
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/auth/login` | Login — returns JWT access token |
-| `GET` | `/auth/me` | Current authenticated user info |
+| `POST` | `/dpp/json/` | Create a passport |
+| `GET` `PUT` `DELETE` | `/dpp/json/{id}` | Read, update, delete |
+| `PUT` | `/dpp/json/{id}/publish`, `/unpublish` | Change visibility |
+| `POST` | `/dpp/json/search` | Simple or advanced search |
+| `GET` | `/dpp/json/stats` | Counts |
+| `POST` | `/dpp/files/upload` | Import an `.aasx` or `.zip` file |
+| `GET` | `/dpp/files/static/{uuid}/{path}` | Images and documents from an import |
+| `GET` | `/dpp/export/{id}`, `/{id}/pdf` | Export as JSON or PDF |
+| `GET` | `/system/health`, `/logs`, `/config` | Admin only; through nginx under `/api/system/` |
 
-### DPP — JSON
+Swagger: http://localhost/docs
 
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/dpp/json/` | Create a new DPP |
-| `GET` | `/dpp/json/{id}` | Get a DPP by ID |
-| `PUT` | `/dpp/json/{id}` | Update a DPP |
-| `DELETE` | `/dpp/json/{id}` | Delete a DPP |
-| `PUT` | `/dpp/json/{id}/publish` | Publish a DPP (makes it publicly discoverable) |
-| `PUT` | `/dpp/json/{id}/unpublish` | Unpublish a DPP |
-| `POST` | `/dpp/json/search` | Search DPPs (simple / advanced / SPARQL modes) |
-| `GET` | `/dpp/json/stats` | Global DPP statistics |
+## Access
 
-### DPP — Files
+Admins see and change everything. Others see published passports and their own, and change
+only their own. The frontend hides creating and uploading from viewers, but this service
+does not enforce that yet.
 
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/dpp/files/upload` | Upload an `.aasx` or `.zip` file — extracts and stores DPP data |
-| `GET` | `/dpp/files/static/{uuid}/{path}` | Serve extracted static files (images, PDFs) |
+## Events
 
-### SPARQL / RDF
+After each change it publishes to the Redis stream `dpp.events`
+(`app/events/publisher.py`).
 
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/dpp/sparql/query` | Execute a SPARQL SELECT query against Fuseki |
-| `GET` | `/dpp/sparql/graph/{id}` | RDF graph visualization (nodes & edges JSON) |
-
-### Export
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/dpp/export/{id}` | Export DPP as JSON |
-| `GET` | `/dpp/export/{id}/pdf` | Export DPP as PDF |
-
-### System (Admin only)
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/system/health` | Database & API health check |
-| `GET` | `/system/logs` | Last 50 log lines |
-| `GET` | `/system/config` | Running configuration (no secrets) |
-
-## Access Control
-
-| Role | Permissions |
-|---|---|
-| `admin` | Full access to all DPPs and system endpoints |
-| `user` | Create/edit/delete own DPPs; view published DPPs |
-| `viewer` | View published DPPs only |
-
-User sub-roles: `manufacturer`, `technician`, `distributor`, `recycler`, `inspector`, `consumer`, `auditor`, `partner`.
-
-## Project Structure
+## Layout
 
 ```
 app/
-├── configs/        # Settings and role definitions
-├── db/             # Database engine and session
-├── models/         # SQLAlchemy models
-├── routers/        # API route handlers
-├── schemas/        # Pydantic schemas
-└── utils/          # Auth, JWT, logging, security
-tests/
-alembic/            # Database migrations
+├── configs/   settings and roles
+├── db/        database engine and session
+├── events/    publishing to Redis
+├── models/    DPP table, and the identity read from a token
+├── routers/   API routes
+├── schemas/   Pydantic schemas
+└── utils/     token verification, access rules, logging
 ```
 
-## Running Tests
+## Tests
 
-```bash
-poetry run pytest
-```
+`docker compose exec passport pytest`
 
-Tests require a running PostgreSQL instance with a seeded user. Set credentials via environment variables:
-
-```bash
-API_USERNAME=your_user API_PASSWORD=your_password poetry run pytest
-```
+The end-to-end test uses the database of the running stack.

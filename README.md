@@ -1,18 +1,65 @@
 # DPP Platform
 
-Digital Product Passport platform, moving step by step to microservices.
+A platform for **Digital Product Passports (DPP)**: structured records that follow a product
+through its life, from manufacturing to recycling, based on the
+Asset Administration Shell (AAS) data model.
+
+- Create and edit passports, or import them from `.aasx` files
+- Search, publish and export them as JSON or PDF
+- Explore each passport as an RDF graph and query published ones with SPARQL
+- Manage users and roles, in English or Greek
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Browser] --> N[nginx gateway]
+    N -->|pages| F[frontend<br/>React]
+    N -->|/auth, /users| A[auth]
+    N -->|/dpp| P[passport]
+    N -->|/dpp/sparql| S[semantic]
+
+    A --> ADB[(PostgreSQL<br/>auth)]
+    P --> PDB[(PostgreSQL<br/>dpp)]
+    P -->|events| R[(Redis)]
+    R --> S
+    S --> FU[(Fuseki<br/>RDF)]
+```
+
+| Service | Responsibility | Data it owns |
+|---|---|---|
+| [`services/auth`](services/auth/README.md) | Users, login, roles | `auth` database, private signing key |
+| [`services/passport`](services/passport/README.md) | Passports, AASX import, export | `dpp` database, uploaded files |
+| [`services/semantic`](services/semantic/README.md) | RDF graphs and SPARQL | Its own copy in Redis, Fuseki |
+
+**How they stay independent**
+
+- No service reads another service's database.
+- `auth` signs tokens (RS256). The others only hold the public key and verify them.
+- `passport` publishes `dpp.upserted` and `dpp.deleted` to the Redis stream `dpp.events`.
+  `semantic` builds its own copy from them.
+- Only published passports are written to Fuseki, so SPARQL queries never see drafts.
+
+Prometheus, Grafana, Loki and Promtail cover metrics and logs. The services run on one
+PostgreSQL server in development, in separate databases.
+
+## Repository layout
 
 | Path | Contents |
 |---|---|
-| `frontend/` | React app |
-| `services/passport/` | FastAPI: DPPs, files, export |
-| `services/auth/` | FastAPI: users, login, roles |
-| `services/semantic/` | FastAPI: RDF graphs and SPARQL |
-| `libs/common/` | planned shared code |
+| `frontend/` | React app ([README](frontend/README.md)) |
+| `services/` | The three backend services |
 | `gateway/` | nginx reverse proxy |
-| `monitoring/` | Prometheus, Promtail, Loki config |
+| `monitoring/` | Prometheus, Promtail and Loki configuration |
+| `libs/common/` | Placeholder for shared technical code |
 
 ## Run
+
+Requires Docker.
+
+> Some modules are kept out of git as proprietary, so a fresh clone does not start without them:
+> `dpp_search_engine.py` and `generic_extractor.py` in `services/passport/app/utils/`,
+> and `services/semantic/app/rdf_converter.py`.
 
 1. Copy `services/passport/.env.example` to `services/passport/.env` and fill it in.
 2. Build the images and create the token signing keys (once):
@@ -23,45 +70,42 @@ Digital Product Passport platform, moving step by step to microservices.
    ```
 
 3. `docker compose up`
-4. Open http://localhost
+4. Open http://localhost, sign up, then make the first admin and log in again:
 
-Docker uses its own local PostgreSQL, whatever database `.env` points to.
-It starts empty. Sign up in the app, then make the first admin with:
+   ```powershell
+   docker compose exec postgres psql -U dpp -d auth -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
+   ```
 
-```
-docker compose exec postgres psql -U dpp -d auth -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
-```
+| | URL |
+|---|---|
+| Application | http://localhost |
+| API docs: passport | http://localhost/docs |
+| API docs: auth, semantic | http://localhost:8002/docs, http://localhost:8001/docs |
+| Grafana, Prometheus, Fuseki | http://localhost:3001, :9090, :3030 |
 
-## Migration steps
+The defaults (database, Fuseki and Grafana passwords, open ports, no HTTPS) are for local
+development only.
 
-1. Monorepo layout, no behaviour change
-2. RS256 tokens with `user_id`
-3. Split out `semantic`
-4. Split out `auth`
-
-## Databases
-
-auth owns the `auth` database, passport owns `dpp`; both on the local PostgreSQL.
-Coming from the version with a single database, copy the users once:
+## Tests
 
 ```powershell
-docker compose exec auth python -m scripts.migrate_users
+docker compose exec auth pytest
+docker compose exec passport pytest
+docker compose exec semantic pytest
 ```
 
-## Events
+## Maintenance
 
-passport publishes `dpp.upserted` and `dpp.deleted` to the Redis stream `dpp.events`.
-semantic keeps its own copy from them and writes only published DPPs to Fuseki.
-
-To fill or repair semantic (first run, or after Redis was down):
+Resend every passport to `semantic`, for example after Redis was down:
 
 ```powershell
 docker compose exec passport python -m scripts.publish_all_dpps
 ```
 
-Known limit: an event that fails to publish is only logged. The command above
-resends existing DPPs, but cannot resend a delete.
+An event that fails to publish is only logged. This command cannot resend a delete.
 
-Some modules are listed in a service's `.gitignore` as proprietary
-(`services/passport/app/utils/`, `services/semantic/app/rdf_converter.py`).
-A fresh clone needs them added separately.
+Coming from the earlier version with a single database, copy the users once:
+
+```powershell
+docker compose exec auth python -m scripts.migrate_users
+```
