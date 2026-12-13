@@ -21,8 +21,9 @@ from app.models.dpp_event import DPPEvent
 from app.models.dpp_public_link import DPPPublicLink
 from app.models.user import User
 from app.routers.dpp_file import STATIC_DIR
-from app.schemas.dpp_public import PublicDPP, PublicLink
+from app.schemas.dpp_public import PublicComponent, PublicDPP, PublicLink
 from app.utils.auth import require_writer
+from app.utils.components import components_of, origin_of
 from app.utils.dpp_access import ensure_can_view
 from app.utils.history import LIFECYCLE_TYPES, manages
 from app.utils.jwt_handler import get_current_active_user
@@ -147,6 +148,23 @@ def _shown_data(dpp: DPP) -> dict:
     return shown
 
 
+async def _public_components(db: AsyncSession, dpp: DPP) -> list:
+    shown = []
+    for link, child in await components_of(db, dpp.id):
+        public = await db.get(DPPPublicLink, child.id) if child.is_published else None
+        if not public:
+            shown.append(PublicComponent(role=link.role))
+            continue
+        shown.append(PublicComponent(
+            role=link.role,
+            title=child.title,
+            manufacturer=(child.dpp_data or {}).get("manufacturer"),
+            origin=await origin_of(db, child.id),
+            token=public.token,
+        ))
+    return shown
+
+
 @router.get("/public/{token}", response_model=PublicDPP)
 async def read_public_dpp(token: str, db: AsyncSession = Depends(get_db)):
     dpp = await _shared_dpp(token, db)
@@ -161,6 +179,7 @@ async def read_public_dpp(token: str, db: AsyncSession = Depends(get_db)):
         title=dpp.title,
         product_id=dpp.product_identifier or dpp.dpp_uuid,
         events=events,
+        components=await _public_components(db, dpp),
         **data,
     )
 

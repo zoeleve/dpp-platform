@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { getPublicDPP } from '../services/api';
 import PassportDetails from '../components/PassportDetails';
 import EventList from '../components/EventList';
+import TraceabilityView from '../components/TraceabilityView';
+
+const hrefFor = (part) => part.token && `/p/${part.token}`;
 
 // What someone sees after scanning the QR code. No login, no app navigation.
 function PublicPassportPage() {
@@ -17,10 +20,15 @@ function PublicPassportPage() {
     if (navigator.language?.startsWith('el')) i18n.changeLanguage('el');
   }, [i18n]);
 
+  // Following a part opens another passport in this same component
   useEffect(() => {
+    let outdated = false;
+    setDpp(null);
+    setError(false);
     getPublicDPP(token)
-      .then(response => setDpp(response.data))
-      .catch(() => setError(true));
+      .then(response => !outdated && setDpp(response.data))
+      .catch(() => !outdated && setError(true));
+    return () => { outdated = true; };
   }, [token]);
 
   return (
@@ -38,6 +46,9 @@ function PublicPassportPage() {
         <>
           <h1 style={{ margin: '16px 0 20px', fontSize: '1.8rem', wordBreak: 'break-word' }}>{dpp.title}</h1>
           <PassportDetails dpp={dpp} productId={dpp.product_id} />
+          <div style={{ marginTop: '32px' }}>
+            <TraceabilityView title={dpp.title} components={dpp.components} events={dpp.events} hrefFor={hrefFor} />
+          </div>
           <h3 style={{ marginTop: '32px' }}>{t('lifecycle')}</h3>
           <EventList events={dpp.events} />
         </>

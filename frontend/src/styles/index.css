@@ -349,3 +349,21 @@ a.btn-primary:hover { color: white; }
 .form-actions { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 0; background: var(--background-color); border-top: 1px solid var(--border-color); }
 .form-error { flex: 1 1 100%; padding: 10px 12px; border-radius: 6px; background: #fee2e2; color: var(--danger-hover); }
 @media (max-width: 600px) { .submodel-head, .element-row { grid-template-columns: minmax(0, 1fr) auto; } .submodel-head input:nth-child(2), .element-row > :nth-child(2) { grid-column: 1; } }
+
+/* Traceability */
+.trace { display: flex; flex-direction: column; gap: 32px; }
+.trace h3 { margin: 0 0 12px; }
+.trace-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.trace-card { position: relative; flex: 1 1 200px; max-width: 280px; padding: 14px 32px 14px 16px; background: white; border: 1px solid var(--border-color); border-top: 4px solid var(--primary-color); border-radius: 8px; }
+.trace-role { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--secondary-color); }
+.trace-name { display: block; font-weight: 600; margin: 4px 0; overflow-wrap: anywhere; }
+.trace-meta { font-size: 0.85rem; color: var(--text-secondary); margin: 0; }
+.trace-remove { position: absolute; top: 8px; right: 8px; padding: 2px; background: none; border: none; color: var(--danger-color); }
+.trace-join { display: flex; justify-content: center; padding: 6px 0; color: var(--secondary-color); }
+.trace-product { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; margin: 0 auto; padding: 12px 20px; border-radius: 8px; background: var(--primary-color); color: white; font-weight: 600; text-align: center; }
+/* Numbered cards keep their order when they wrap, which connecting lines would not */
+.journey { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.journey > li { counter-increment: step; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px 12px; text-align: center; font-size: 0.9rem; background: white; border: 1px solid var(--border-color); border-radius: 8px; }
+.journey > li::before { content: counter(step); position: absolute; top: 6px; left: 10px; font-size: 0.75rem; font-weight: 700; color: var(--secondary-color); }
+.journey-icon { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; margin-bottom: 4px; border-radius: 50%; background: var(--primary-light); color: var(--primary-color); }
+

@@ -7,6 +7,7 @@ Asset Administration Shell (AAS) data model.
 - Create and edit passports, or import them from `.aasx` files
 - Search, publish and export them as JSON or PDF
 - Trace each product: change history and lifecycle events such as repair or recycling
+- Link a product to the passports of its components and follow its journey as a diagram
 - Share a published passport through a public link and QR code, readable without login
 - Explore each passport as an RDF graph and query published ones with SPARQL
 - Manage users and roles, in English or Greek

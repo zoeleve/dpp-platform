@@ -6,11 +6,12 @@ import { useTranslation } from 'react-i18next';
 import { getDPP, exportDPP, exportDPPPdf, getCurrentUser } from '../services/api';
 import { downloadBlob } from '../services/download';
 import GraphModal from '../components/GraphModal';
+import TraceabilityTab from '../components/TraceabilityTab';
 import HistoryTimeline from '../components/HistoryTimeline';
 import PassportDetails from '../components/PassportDetails';
 import PublicLinkModal from '../components/PublicLinkModal';
 
-const TABS = ['details', 'history'];
+const TABS = ['details', 'traceability', 'history'];
 
 function PassportView({ id }) {
   const { t } = useTranslation();
@@ -78,7 +79,9 @@ function PassportView({ id }) {
         ))}
       </div>
 
-      {tab === 'details' ? <PassportDetails dpp={dpp} productId={dpp.dpp_uuid || dpp.product_id} /> : <HistoryTimeline dppId={dpp.id} />}
+      {tab === 'details' && <PassportDetails dpp={dpp} productId={dpp.dpp_uuid || dpp.product_id} />}
+      {tab === 'traceability' && <TraceabilityTab dpp={dpp} />}
+      {tab === 'history' && <HistoryTimeline dppId={dpp.id} />}
 
       {showLink && <PublicLinkModal dpp={dpp} onClose={() => setShowLink(false)} />}
       {showGraph && <GraphModal dppId={dpp.id} onClose={() => setShowGraph(false)} />}

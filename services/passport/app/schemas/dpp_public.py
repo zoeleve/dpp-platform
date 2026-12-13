@@ -22,6 +22,15 @@ class PublicEvent(BaseModel):
     description: Optional[str] = None
 
 
+class PublicComponent(BaseModel):
+    """A part that is itself public. Otherwise a stranger learns only that there is one."""
+    role: str
+    title: Optional[str] = None
+    manufacturer: Optional[Any] = None
+    origin: Optional[str] = None
+    token: Optional[str] = None
+
+
 class PublicDPP(BaseModel):
     title: str
     product_id: str
@@ -32,3 +41,4 @@ class PublicDPP(BaseModel):
     description: Optional[Any] = None
     submodels: List[Any] = []
     events: List[PublicEvent] = []
+    components: List[PublicComponent] = []

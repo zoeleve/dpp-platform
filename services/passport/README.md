@@ -22,6 +22,8 @@ Every request needs a `Bearer` token issued by `auth`, except those under
 | `GET` | `/dpp/files/static/{uuid}/{path}` | Images and documents from an import |
 | `GET` | `/dpp/export/{id}`, `/{id}/pdf` | Export as JSON or PDF |
 | `GET` `POST` | `/dpp/json/{id}/events` | History; record a lifecycle event |
+| `GET` `POST` | `/dpp/json/{id}/components` | Parts of a product and products it is used in; add a part |
+| `DELETE` | `/dpp/json/{id}/components/{link_id}` | Remove a part |
 | `GET` `POST` `DELETE` | `/dpp/json/{id}/public-link` | Read, create, disable the public link |
 | `GET` | `/dpp/public/{token}`, `/qr.svg`, `/files/{path}` | Public passport, its QR code and files (no login) |
 | `GET` | `/system/health`, `/logs`, `/config` | Admin only; through nginx under `/api/system/` |
@@ -58,6 +60,13 @@ subrole may record its own kind:
 
 Only the owner and admins see edits and withdrawals.
 
+## Components
+
+A passport can be built from other passports, each with a role such as *Motor*. Its owner
+or an admin may add any passport they can see; loops are refused. Whoever cannot see a part
+learns only its role. On the public page a part is named only if it has a public link of its
+own. Adding and removing parts is recorded in the history.
+
 ## Public link
 
 Publishing shows a passport to logged-in users. It is visible to anyone only after the owner
@@ -81,7 +90,7 @@ app/
 ├── configs/   settings and roles
 ├── db/        database engine and session
 ├── events/    publishing to Redis
-├── models/    DPP and history tables, and the identity read from a token
+├── models/    DPP, history, component and public link tables, and the identity read from a token
 ├── routers/   API routes
 ├── schemas/   Pydantic schemas
 └── utils/     token verification, access rules, logging
