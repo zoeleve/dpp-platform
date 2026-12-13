@@ -3,9 +3,21 @@ import sys
 import pytest
 from httpx import AsyncClient
 
+from app.db.database_postgre import engine
+
 # Searches with the real engine, against the database of a running stack
 if getattr(sys.modules.get("app.utils.dpp_search_engine"), "STAND_IN", False):
     pytest.skip("needs the proprietary search engine", allow_module_level=True)
+
+@pytest.fixture(autouse=True)
+async def running_database():
+    """A lone test run, as on GitHub, has no database to talk to."""
+    try:
+        async with engine.connect():
+            pass
+    except OSError:
+        pytest.skip("needs the database of a running stack")
+
 
 # Test Data
 TEST_DPP = {
