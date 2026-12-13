@@ -2,6 +2,24 @@
 name: dpp-backend
 
 services:
+  # Local PostgreSQL for development (not exposed to the host)
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: dpp
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-dpp_local_dev}
+      POSTGRES_DB: dpp
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dpp -d dpp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dpp-net
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
   # 1. Apache Jena Fuseki Service (Semantic Store)
   fuseki:
     image: secoresearch/fuseki:latest
@@ -29,12 +47,26 @@ services:
     ports:
       - "8000:8000" # Expose for direct access if needed
     depends_on:
-      - fuseki # Changed to simple dependency instead of healthcheck
+      fuseki:
+        condition: service_started
+      postgres:
+        condition: service_healthy
     env_file:
       - ./services/passport/.env
+    # These override .env inside Docker
+    environment:
+      POSTGRES_SERVER: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: dpp
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-dpp_local_dev}
+      POSTGRES_DB: dpp
+      FUSEKI_HOST: fuseki
+      JWT_PRIVATE_KEY_FILE: /run/keys/jwt_private.pem
+      JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
     volumes:
       # Persist uploaded files (AASX, images, PDFs) across builds
       - dpp_uploads:/app/uploads
+      - ./services/passport/keys:/run/keys:ro
     networks:
       - dpp-net
 

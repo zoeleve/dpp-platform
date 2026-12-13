@@ -5,6 +5,7 @@ from app.configs.config import settings
 from app.routers import user, system, auth, dpp_json, dpp_file, dpp_sparql, dpp_export
 from app.db.database_postgre import Base, engine
 from prometheus_fastapi_instrumentator import Instrumentator
+from app.utils.tokens import load_keys
 
 app = FastAPI(title=settings.app_name)
 
@@ -21,6 +22,7 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def startup():
+    load_keys()
     async with engine.begin() as conn:
         # await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)

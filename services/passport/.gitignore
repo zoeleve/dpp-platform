@@ -218,6 +218,10 @@ __marimo__/
 .env.*
 !.env.example
 
+# JWT signing keys
+/keys/
+*.pem
+
 # Proprietary business logic
 app/utils/dpp_search_engine.py
 app/utils/generic_extractor.py

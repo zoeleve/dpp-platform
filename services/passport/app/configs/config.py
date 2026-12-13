@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     POSTGRES_DB: str
 
     # Security settings
-    SECRET_KEY: str
-    ALGORITHM: str
+    JWT_PRIVATE_KEY_FILE: str = "keys/jwt_private.pem"
+    JWT_PUBLIC_KEY_FILE: str = "keys/jwt_public.pem"
     ACCESS_TOKEN_EXPIRE_MINUTES: int
 
     # Fuseki settings

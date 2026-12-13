@@ -15,8 +15,22 @@ Digital Product Passport platform, moving step by step to microservices.
 ## Run
 
 1. Copy `services/passport/.env.example` to `services/passport/.env` and fill it in.
-2. `docker compose up --build`
-3. Open http://localhost
+2. Build the images and create the token signing keys (once):
+
+   ```powershell
+   docker compose build
+   docker compose run --rm --no-deps -v "${PWD}/services/passport/keys:/out" backend python scripts/generate_jwt_keys.py /out
+   ```
+
+3. `docker compose up`
+4. Open http://localhost
+
+Docker uses its own local PostgreSQL, whatever database `.env` points to.
+It starts empty. Sign up in the app, then make the first admin with:
+
+```
+docker compose exec postgres psql -U dpp -d dpp -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
+```
 
 ## Migration steps
 

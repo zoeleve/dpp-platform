@@ -8,6 +8,7 @@ from app.configs.config import settings
 from app.utils.auth import role_checker
 from app.configs.roles import Role
 from app.utils.logger import LOG_FILE_PATH
+from app.utils.tokens import ALGORITHM
 
 router = APIRouter(prefix="/system", tags=["System"])
 
@@ -68,10 +69,7 @@ async def get_system_config(current_user=Depends(role_checker(Role.ADMIN))):
     Only Admins can access this.
     """
     return {
-        "app_name": settings.APP_NAME,
-        "environment": settings.APP_ENV,
-        "host": settings.APP_HOST,
-        "port": settings.APP_PORT,
+        "app_name": settings.app_name,
         "database": {
             "host": settings.POSTGRES_SERVER,
             "port": settings.POSTGRES_PORT,
@@ -82,7 +80,7 @@ async def get_system_config(current_user=Depends(role_checker(Role.ADMIN))):
             "level": settings.LOG_LEVEL,
         },
         "jwt": {
-            "algorithm": settings.ALGORITHM,
+            "algorithm": ALGORITHM,
             "token_expiry_minutes": settings.ACCESS_TOKEN_EXPIRE_MINUTES,
         },
         "last_checked": datetime.utcnow().isoformat(),

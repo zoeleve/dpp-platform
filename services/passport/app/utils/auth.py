@@ -1,19 +1,15 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from jose import jwt, JWTError
+from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.db.database_postgre import get_db
 from app.models.user import User
-from app.configs.config import settings
+from app.utils.tokens import decode_access_token
 from app.configs.roles import Role
 
 security = HTTPBearer()
-
-# Load secret and algorithm from settings
-SECRET_KEY = settings.SECRET_KEY
-ALGORITHM = settings.ALGORITHM
 
 async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security), db: AsyncSession = Depends(get_db)):
     """
@@ -27,18 +23,17 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     )
 
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get("sub")
-        if username is None:
-            raise credentials_exception
+        payload = decode_access_token(token)
     except JWTError:
         raise credentials_exception
 
-    result = await db.execute(select(User).filter(User.username == username))
+    result = await db.execute(select(User).filter(User.id == payload["user_id"], User.username == payload["sub"]))
     user = result.scalar_one_or_none()
     
     if user is None:
         raise credentials_exception
+    if not user.is_active:
+        raise HTTPException(status_code=400, detail="Inactive user")
     return user
 
 
