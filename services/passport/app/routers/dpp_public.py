@@ -1,17 +1,14 @@
-"""Public access to a published passport through an unguessable link (QR code).
-
-Publishing alone shows a passport to logged-in users. It becomes visible to anyone
-only when its owner (or an admin) also creates a public link.
+"""What anyone can read without logging in: the public part of a published passport,
+found by its link (QR code) or its product ID.
 """
-import secrets
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 from reportlab.graphics import renderSVG
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configs.config import settings
@@ -21,13 +18,12 @@ from app.models.dpp_event import DPPEvent
 from app.models.dpp_public_link import DPPPublicLink
 from app.models.user import User
 from app.routers.dpp_file import STATIC_DIR
-from app.schemas.dpp_public import PublicComponent, PublicDPP, PublicLink
-from app.utils.auth import require_writer
+from app.schemas.dpp_public import PublicComponent, PublicDPP, PublicLink, PublicMatch, PublicTarget
 from app.utils.documents import documents_of, file_response
 from app.utils.visibility import PUBLIC, contains, filter_data
 from app.utils.components import components_of, origin_of
 from app.utils.dpp_access import ensure_can_view
-from app.utils.history import LIFECYCLE_TYPES, manages
+from app.utils.history import LIFECYCLE_TYPES
 from app.utils.jwt_handler import get_current_active_user
 
 router = APIRouter(prefix="/dpp", tags=["DPP Public"])
@@ -43,13 +39,6 @@ def _page_url(request: Request, token: str) -> str:
     return f"{base.rstrip('/')}/p/{token}"
 
 
-def _link(request: Request, link: DPPPublicLink | None, dpp: DPP, user: User) -> PublicLink:
-    can_manage = manages(dpp, user)
-    if not link:
-        return PublicLink(can_manage=can_manage)
-    return PublicLink(token=link.token, url=_page_url(request, link.token), can_manage=can_manage)
-
-
 async def _dpp(dpp_id: int, db: AsyncSession) -> DPP:
     dpp = await db.get(DPP, dpp_id)
     if not dpp:
@@ -57,15 +46,8 @@ async def _dpp(dpp_id: int, db: AsyncSession) -> DPP:
     return dpp
 
 
-async def _managed_dpp(dpp_id: int, db: AsyncSession, user: User) -> DPP:
-    dpp = await _dpp(dpp_id, db)
-    if not manages(dpp, user):
-        raise HTTPException(status_code=403, detail="Only the owner or an admin can manage the public link")
-    return dpp
-
-
 async def _shared_dpp(token: str, db: AsyncSession) -> DPP:
-    """The passport behind a public link. Unpublishing closes the link without deleting it."""
+    """The passport behind a public link. Unpublishing closes the link."""
     result = await db.execute(
         select(DPP).join(DPPPublicLink, DPPPublicLink.dpp_id == DPP.id).where(DPPPublicLink.token == token)
     )
@@ -75,7 +57,7 @@ async def _shared_dpp(token: str, db: AsyncSession) -> DPP:
     return dpp
 
 
-# --- Managing the link (login required) ---
+# --- For logged-in users ---
 
 @router.get("/json/{dpp_id}/public-link", response_model=PublicLink)
 async def get_public_link(
@@ -86,40 +68,38 @@ async def get_public_link(
 ):
     dpp = await _dpp(dpp_id, db)
     ensure_can_view(dpp, current_user)
-    return _link(request, await db.get(DPPPublicLink, dpp.id), dpp, current_user)
-
-
-@router.post("/json/{dpp_id}/public-link", response_model=PublicLink)
-async def create_public_link(
-    dpp_id: int,
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_writer),
-):
-    dpp = await _managed_dpp(dpp_id, db, current_user)
-    if not dpp.is_published:
-        raise HTTPException(status_code=400, detail="Publish the DPP first")
-
-    link = await db.get(DPPPublicLink, dpp.id)
+    link = await db.get(DPPPublicLink, dpp.id) if dpp.is_published else None
     if not link:
-        link = DPPPublicLink(dpp_id=dpp.id, token=secrets.token_urlsafe(16))
-        db.add(link)
-        await db.commit()
-    return _link(request, link, dpp, current_user)
+        return PublicLink()
+    return PublicLink(token=link.token, url=_page_url(request, link.token))
 
 
-@router.delete("/json/{dpp_id}/public-link", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_public_link(
-    dpp_id: int,
+@router.get("/public/{token}/passport", response_model=PublicTarget)
+async def open_public_passport(
+    token: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_writer),
+    current_user: User = Depends(get_current_active_user),
 ):
-    dpp = await _managed_dpp(dpp_id, db, current_user)
-    link = await db.get(DPPPublicLink, dpp.id)
-    if link:
-        await db.delete(link)
-        await db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    """Where a reader of the public page goes after logging in."""
+    return PublicTarget(id=(await _shared_dpp(token, db)).id)
+
+
+@router.get("/public-lookup", response_model=PublicMatch)
+async def find_by_product_id(
+    product_id: str = Query(..., min_length=3, max_length=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """Exact match only: there is no public list to browse."""
+    result = await db.execute(
+        select(DPPPublicLink.token)
+        .join(DPP, DPP.id == DPPPublicLink.dpp_id)
+        .where(DPP.is_published == True,  # noqa: E712
+               or_(DPP.dpp_uuid == product_id, DPP.product_identifier == product_id))
+        .limit(1))
+    token = result.scalar_one_or_none()
+    if not token:
+        raise HTTPException(status_code=404, detail="This passport is not available")
+    return PublicMatch(token=token)
 
 
 # --- Reading through the link (no login) ---

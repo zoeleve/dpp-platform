@@ -294,7 +294,7 @@ textarea:focus {
 }
 
 /* Passport page */
-a.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 0.6em 1.2em; border-radius: 6px; font-size: 0.9em; font-weight: 600; text-decoration: none; }
+a.btn-primary, a.btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 0.6em 1.2em; border-radius: 6px; font-size: 0.9em; font-weight: 600; text-decoration: none; }
 a.btn-primary:hover { color: white; }
 .page-error { color: var(--danger-hover); }
 .status-pill { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; background: var(--secondary-light); color: var(--secondary-hover); }
@@ -376,3 +376,9 @@ a.btn-primary:hover { color: white; }
 .notice { padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--background-color); color: var(--text-secondary); }
 .submodel-visibility { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.85rem; color: var(--text-secondary); }
 .submodel-visibility select { width: auto; }
+.home-head { text-align: center; margin: 48px 0 24px; color: var(--primary-color); }
+.home-head h1 { margin: 12px 0 8px; font-size: 1.8rem; color: var(--text-primary); }
+.home-head p { margin: 0; color: var(--text-secondary); }
+.home-search { padding: 24px; }
+.home-search > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-search input { flex: 1; min-width: 200px; }

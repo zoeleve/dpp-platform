@@ -237,6 +237,7 @@ function Dashboard() {
             await unpublishDPP(dpp.id || dpp.dpps_id);
             toast.success("DPP Unpublished");
         } else {
+            if (!window.confirm(t('publish_confirm'))) return;
             await publishDPP(dpp.id || dpp.dpps_id);
             toast.success("DPP Published");
         }

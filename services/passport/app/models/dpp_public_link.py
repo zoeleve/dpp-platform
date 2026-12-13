@@ -6,7 +6,7 @@ from app.db.database_postgre import Base
 
 
 class DPPPublicLink(Base):
-    """A passport its owner chose to show without login. The token is what the QR code carries."""
+    """The token the QR code of a published passport carries."""
     __tablename__ = "dpp_public_links"
 
     dpp_id = Column(Integer, ForeignKey("dpps.id", ondelete="CASCADE"), primary_key=True)

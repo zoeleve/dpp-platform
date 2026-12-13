@@ -7,6 +7,7 @@ from app.schemas.user import UserResponse, UserUpdate, PasswordUpdate
 from app.utils.security import hash_password
 from app.utils.auth import role_checker, get_current_user
 from app.db.database_postgre import get_db
+from app.configs.config import settings
 from app.configs.roles import Role, UserSubRole
 from sqlalchemy import select
 
@@ -100,9 +101,12 @@ async def create_user(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Public Sign Up.
+    Public Sign Up, only when ALLOW_PUBLIC_SIGNUP is on.
     Always creates a read-only Viewer. Only an Admin can grant more.
     """
+    if not settings.ALLOW_PUBLIC_SIGNUP:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Sign up is closed. Ask an administrator for an account.")
     if role != Role.VIEWER:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

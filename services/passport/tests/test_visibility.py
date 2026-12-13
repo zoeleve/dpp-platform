@@ -43,7 +43,7 @@ async def test_each_reader_gets_their_part(api, user, names, hidden):
 
 async def test_the_public_page_gets_only_public_submodels(api):
     url = await publish(api)
-    token = (await api(OWNER, "POST", f"{url}/public-link")).json()["token"]
+    token = (await api(OWNER, "GET", f"{url}/public-link")).json()["token"]
     response = await api(None, "GET", f"/dpp/public/{token}")
     assert [sm["idShort"] for sm in response.json()["submodels"]] == ["Open"]
     assert response.json()["hidden_sections"] == 2

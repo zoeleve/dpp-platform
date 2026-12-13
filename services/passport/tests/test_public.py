@@ -7,7 +7,7 @@ from tests.test_history import OWNER, PLAIN, TECHNICIAN, VIEWER, api, create  # 
 
 async def share(api, url):
     await api(OWNER, "PUT", f"{url}/publish")
-    response = await api(OWNER, "POST", f"{url}/public-link")
+    response = await api(OWNER, "GET", f"{url}/public-link")
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -17,17 +17,11 @@ async def public(api, path):
     return await api(None, "GET", f"/dpp/public/{path}")
 
 
-async def test_link_needs_a_published_dpp(api):
+async def test_publishing_creates_the_link(api):
     url = await create(api)
-    assert (await api(OWNER, "POST", f"{url}/public-link")).status_code == 400
-
-
-@pytest.mark.parametrize("user", [PLAIN, TECHNICIAN, VIEWER])
-async def test_only_the_owner_shares(api, user):
-    url = await create(api)
-    await api(OWNER, "PUT", f"{url}/publish")
-    assert (await api(user, "POST", f"{url}/public-link")).status_code == 403
-    assert (await api(user, "GET", f"{url}/public-link")).json() == {"token": None, "url": None, "can_manage": False}
+    assert (await api(OWNER, "GET", f"{url}/public-link")).json() == {"token": None, "url": None}
+    token = (await share(api, url))["token"]
+    assert (await public(api, token)).status_code == 200
 
 
 async def test_link_is_stable_and_carries_the_page_url(api):
@@ -64,11 +58,28 @@ async def test_unpublishing_closes_the_link(api):
     assert (await public(api, f"{token}/qr.svg")).status_code == 404
 
 
-async def test_deleted_link_stops_working(api):
+async def test_republishing_keeps_the_link(api):
     url = await create(api)
     token = (await share(api, url))["token"]
-    assert (await api(OWNER, "DELETE", f"{url}/public-link")).status_code == 204
-    assert (await public(api, token)).status_code == 404
+    await api(OWNER, "PUT", f"{url}/unpublish")
+    assert (await share(api, url))["token"] == token
+
+
+async def test_find_by_product_id(api):
+    url = await create(api)
+    missing = await api(None, "GET", "/dpp/public-lookup", params={"product_id": "pump-1"})
+    assert missing.status_code == 404
+    token = (await share(api, url))["token"]
+    found = await api(None, "GET", "/dpp/public-lookup", params={"product_id": "pump-1"})
+    assert found.json() == {"token": token}
+    for wrong in ("pump", "pump-%", "PUMP-1"):
+        assert (await api(None, "GET", "/dpp/public-lookup", params={"product_id": wrong})).status_code == 404
+
+
+async def test_reader_who_logs_in_is_sent_to_the_passport(api):
+    url = await create(api)
+    token = (await share(api, url))["token"]
+    assert (await api(PLAIN, "GET", f"/dpp/public/{token}/passport")).json() == {"id": int(url.split("/")[-1])}
 
 
 async def test_qr_code_is_an_svg(api):

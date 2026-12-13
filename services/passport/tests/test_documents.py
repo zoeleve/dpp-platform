@@ -42,7 +42,7 @@ async def test_each_reader_gets_their_documents(api, user, expected):
 
 async def test_public_page_offers_public_documents_only(api):
     url, ids = await published(api)
-    token = (await api(OWNER, "POST", f"{url}/public-link")).json()["token"]
+    token = (await api(OWNER, "GET", f"{url}/public-link")).json()["token"]
     listed = (await api(None, "GET", f"/dpp/public/{token}")).json()["documents"]
     assert [d["title"] for d in listed] == ["public"]
     response = await api(None, "GET", f"/dpp/public/{token}/documents/{ids['public']}")

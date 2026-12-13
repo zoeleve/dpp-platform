@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     JWT_PUBLIC_KEY_FILE: str = "keys/jwt_public.pem"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Off: reading a public passport needs no account, and admins create the rest.
+    # On: anyone can make a read-only account.
+    ALLOW_PUBLIC_SIGNUP: bool = False
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

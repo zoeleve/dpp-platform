@@ -4,7 +4,8 @@ from fastapi.openapi.utils import get_openapi
 from sqlalchemy import text
 from app.configs.config import settings
 from app.routers import system, dpp_json, dpp_file, dpp_export, dpp_history, dpp_public, dpp_components, dpp_documents
-from app.db.database_postgre import Base, engine
+from app.db.database_postgre import AsyncSessionLocal, Base, engine
+from app.utils.public_link import link_published_passports
 from prometheus_fastapi_instrumentator import Instrumentator
 from app.utils.tokens import load_keys
 
@@ -29,6 +30,8 @@ async def startup():
         await conn.run_sync(Base.metadata.create_all)
         # Users moved to the auth database: owner_id is now just a number
         await conn.execute(text("ALTER TABLE dpps DROP CONSTRAINT IF EXISTS dpps_owner_id_fkey"))
+    async with AsyncSessionLocal() as db:
+        await link_published_passports(db)
 
 # Routers
 app.include_router(dpp_json.router)

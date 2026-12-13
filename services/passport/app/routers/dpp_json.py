@@ -22,6 +22,7 @@ from app.utils.history import changes_between, record, snapshot
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
 from app.utils.documents import remove_folder
+from app.utils.public_link import ensure_public_link
 from app.utils.visibility import PRIVATE, can_see, filter_data, level_for
 from app.routers.dpp_file import has_static_folder
 from app.utils.dpp_search_engine import search_dpps
@@ -216,7 +217,8 @@ async def publish_dpp(
         current_user: User = Depends(require_writer)
 ):
     """
-    Publishes a DPP, making it discoverable via search by non-owners.
+    Publishes a DPP: its public part is then readable by anyone with its QR code or
+    product ID, and logged-in users can find it in search.
     Only the DPP owner or Admin can perform this action.
     """
     dpp = await db.get(DPP, dpp_id)
@@ -235,6 +237,7 @@ async def publish_dpp(
 
     dpp.is_published = True
     db.add(dpp)
+    await ensure_public_link(db, dpp)
     record(db, dpp, current_user, "published")
     await db.commit()
     await db.refresh(dpp)

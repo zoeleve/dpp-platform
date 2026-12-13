@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '../services/api';
 import { Database, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,10 @@ function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Only a page of this app: "next" comes from the address bar
+  const wanted = searchParams.get('next');
+  const next = wanted && /^\/(?![/\\])/.test(wanted) ? wanted : '/dashboard';
   const { t, i18n } = useTranslation();
 
   const toggleLanguage = () => {
@@ -34,7 +38,7 @@ function Login() {
 
       const { access_token } = response.data;
       localStorage.setItem('token', access_token);
-      navigate('/dashboard');
+      navigate(next);
     } catch (err) {
       console.error("Login error:", err);
       if (err.response) {
@@ -49,7 +53,7 @@ function Login() {
                   });
                   
                   localStorage.setItem('token', res2.data.access_token);
-                  navigate('/dashboard');
+                  navigate(next);
                   return;
               } catch (err2) {
                   console.error("Form Data login also failed:", err2);
@@ -153,7 +157,8 @@ function Login() {
         </form>
         
         <div style={{ marginTop: '30px', textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-            <p>{t('dont_have_account')} <Link to="/register" style={{ color: 'var(--primary-color)', fontWeight: '600' }}>{t('register_viewer')}</Link></p>
+            <p>{t('accounts_by_admin')}</p>
+            <p><Link to="/" style={{ color: 'var(--primary-color)', fontWeight: '600' }}>{t('lookup_link')}</Link></p>
         </div>
       </div>
 

@@ -72,6 +72,8 @@ services:
       POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-dpp_local_dev}
       POSTGRES_DB: auth
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      # "true" lets anyone create a read-only account
+      ALLOW_PUBLIC_SIGNUP: ${ALLOW_PUBLIC_SIGNUP:-false}
       JWT_PRIVATE_KEY_FILE: /run/keys/jwt_private.pem
       JWT_PUBLIC_KEY_FILE: /run/keys/jwt_public.pem
     volumes:

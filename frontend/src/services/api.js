@@ -30,7 +30,10 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
         // Redirect to login if unauthorized
         localStorage.removeItem('token');
-        window.location.href = '/login';
+        // On the login page a 401 is a wrong password: stay, with the message
+        const { pathname, search } = window.location;
+        if (pathname === '/login') return Promise.reject(error);
+        window.location.href = `/login?next=${encodeURIComponent(pathname + search)}`;
     }
     return Promise.reject(error);
   }
@@ -121,9 +124,9 @@ export const removeDPPComponent = (dpp_id, link_id) => api.delete(`/dpp/json/${d
 
 // Public link and QR code
 export const getPublicLink = (dpp_id) => api.get(`/dpp/json/${dpp_id}/public-link`);
-export const createPublicLink = (dpp_id) => api.post(`/dpp/json/${dpp_id}/public-link`);
-export const deletePublicLink = (dpp_id) => api.delete(`/dpp/json/${dpp_id}/public-link`);
 export const getPublicDPP = (token) => api.get(`/dpp/public/${token}`);
+export const findPublicDPP = (product_id) => api.get('/dpp/public-lookup', { params: { product_id } });
+export const openPublicDPP = (token) => api.get(`/dpp/public/${token}/passport`);
 export const publicDocumentUrl = (token, id) => `${BASE_URL}/dpp/public/${token}/documents/${id}`;
 
 // --- Documents ---
@@ -162,23 +165,6 @@ export const executeSPARQL = (query, limit = 100, offset = 0) => {
 export const getUsers = () => api.get('/users/all'); 
 
 // Public Registration
-export const createUser = (userData) => {
-    const formData = new FormData();
-    Object.keys(userData).forEach(key => {
-        if (userData[key] !== null && userData[key] !== undefined) {
-            let value = userData[key];
-            if (key === 'subrole' && value === '') return;
-            if (key === 'role' || key === 'subrole') {
-                if (typeof value === 'string') value = value.toLowerCase();
-            }
-            formData.append(key, value);
-        }
-    });
-    return api.post('/users/create', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-    });
-};
-
 // Admin User Creation
 export const createAdminUser = (userData) => {
     const formData = new FormData();

@@ -10,7 +10,7 @@ Asset Administration Shell (AAS) data model.
 - Search, publish and export them as JSON or PDF
 - Trace each product: change history and lifecycle events such as repair or recycling
 - Link a product to the passports of its components and follow its journey as a diagram
-- Share a published passport through a public link and QR code, readable without login
+- Anyone can read a published passport without an account, from its QR code or product ID; signing in shows more
 - Decide per submodel and per document who sees it: everyone, professionals, or only the owner
 - Attach declarations of conformity, manuals and certificates (PDF, PNG, JPEG)
 - Start from a product category template and see which fields are still empty
@@ -42,12 +42,14 @@ All data shown is fictional.
 
 ## Who sees what
 
-A draft is seen by its owner and admins. Publishing lets others see it, and each
-submodel and document then has its own audience:
+A draft is seen by its owner and admins. Publishing makes the passport readable by
+**anyone, without logging in**: through the link in its QR code, or by entering its
+exact product ID on the front page. There is no public list to browse. Each submodel
+and document has its own audience:
 
 | Visibility | Who |
 |---|---|
-| Everyone | any reader, including the public page |
+| Everyone | anyone, with or without an account |
 | Professionals | users whose sub-role is manufacturer, technician, distributor, recycler, inspector, auditor or partner (an admin assigns it) |
 | Only me and admins | the owner and admins |
 
@@ -120,12 +122,14 @@ Requires Docker.
    ```
 
 3. `docker compose up`
-4. Open http://localhost and sign up. New accounts are read-only viewers; an admin grants
-   more. Make the first admin like this, then log in again:
+4. Make the first admin (there is no open sign up), then log in at http://localhost:
 
    ```powershell
-   docker compose exec postgres psql -U dpp -d auth -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
+   docker compose exec auth python -m scripts.create_admin admin admin@example.com
    ```
+
+   The admin creates the other accounts. To let anyone create a read-only account,
+   set `ALLOW_PUBLIC_SIGNUP=true` in a `.env` file next to `docker-compose.yaml`.
 
 A QR code holds the address you opened the app with, so one made on `http://localhost`
 works only on this computer. To scan it from a phone, put your computer's network address

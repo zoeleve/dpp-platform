@@ -7,7 +7,14 @@ from pydantic import BaseModel, ConfigDict
 class PublicLink(BaseModel):
     token: Optional[str] = None
     url: Optional[str] = None
-    can_manage: bool = False
+
+
+class PublicMatch(BaseModel):
+    token: str
+
+
+class PublicTarget(BaseModel):
+    id: int
 
 
 class PublicEvent(BaseModel):

@@ -1,7 +1,8 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast'; 
 import Login from './pages/Login';
-import Register from './pages/Register';
+import Home from './pages/Home';
+import OpenPassport from './pages/OpenPassport';
 import Dashboard from './pages/Dashboard';
 import CreateDPP from './pages/CreateDPP';
 import EditDPP from './pages/EditDPP'; // Import EditDPP
@@ -14,10 +15,12 @@ import PublicPassportPage from './pages/PublicPassportPage';
 import Layout from './components/Layout';
 import './styles/App.css'; 
 
-// Simple auth guard
+// Simple auth guard. Without a login, "/" is the public front door
 const PrivateRoute = ({ children }) => {
-  const token = localStorage.getItem('token');
-  return token ? children : <Navigate to="/login" />;
+  const { pathname, search } = useLocation();
+  if (localStorage.getItem('token')) return children;
+  if (pathname === '/') return <Home />;
+  return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} />;
 };
 
 function App() {
@@ -26,7 +29,6 @@ function App() {
       <Toaster position="top-right" reverseOrder={false} /> 
       <Routes>
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
         <Route path="/p/:token" element={<PublicPassportPage />} />
         
         {/* All protected routes are now children of the Layout route */}
@@ -41,6 +43,7 @@ function App() {
           <Route index element={<Navigate to="/dashboard" />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="passports/:id" element={<PassportPage />} />
+          <Route path="open/:token" element={<OpenPassport />} />
           <Route path="create-dpp" element={<CreateDPP />} />
           <Route path="edit-dpp/:id" element={<EditDPP />} /> {/* Add Edit Route */}
           <Route path="upload-aasx" element={<UploadAASX />} />

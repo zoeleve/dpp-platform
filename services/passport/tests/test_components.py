@@ -61,10 +61,10 @@ async def test_public_page_names_only_public_parts(api):
     pump, motor, seal = await make(api, "pump-1"), await make(api, "motor-1", "Motor M1"), await make(api, "seal-1", "Secret seal")
     await link(api, pump, motor)
     await link(api, pump, seal, role="Seal")
-    for dpp_id in (pump, motor, seal):
+    for dpp_id in (pump, motor):  # the seal stays a draft
         await api(OWNER, "PUT", f"/dpp/json/{dpp_id}/publish")
-    token = (await api(OWNER, "POST", f"/dpp/json/{pump}/public-link")).json()["token"]
-    motor_token = (await api(OWNER, "POST", f"/dpp/json/{motor}/public-link")).json()["token"]
+    token = (await api(OWNER, "GET", f"/dpp/json/{pump}/public-link")).json()["token"]
+    motor_token = (await api(OWNER, "GET", f"/dpp/json/{motor}/public-link")).json()["token"]
 
     response = await api(None, "GET", f"/dpp/public/{token}")
     parts = response.json()["components"]

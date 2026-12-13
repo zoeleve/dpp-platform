@@ -1,7 +1,8 @@
-"""Public sign up gives read-only accounts; only an admin grants permissions."""
+"""Sign up is closed unless switched on, and then gives read-only accounts only."""
 import pytest
 from fastapi import HTTPException
 
+from app.configs.config import settings
 from app.configs.roles import Role, UserSubRole
 from app.models.user import User
 from app.routers.user import create_user, update_user
@@ -40,12 +41,23 @@ async def register(role):
                              password="test-only", role=role, db=FakeSession())
 
 
-async def test_sign_up_creates_a_viewer():
+@pytest.fixture
+def open_signup(monkeypatch):
+    monkeypatch.setattr(settings, "ALLOW_PUBLIC_SIGNUP", True)
+
+
+async def test_sign_up_is_closed_by_default():
+    with pytest.raises(HTTPException) as error:
+        await register(Role.VIEWER)
+    assert error.value.status_code == 403
+
+
+async def test_sign_up_creates_a_viewer(open_signup):
     assert (await register(Role.VIEWER)).role == Role.VIEWER
 
 
 @pytest.mark.parametrize("role", [Role.USER, Role.ADMIN])
-async def test_sign_up_refuses_other_roles(role):
+async def test_sign_up_refuses_other_roles(role, open_signup):
     with pytest.raises(HTTPException) as error:
         await register(role)
     assert error.value.status_code == 403

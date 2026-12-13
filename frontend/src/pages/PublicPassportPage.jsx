@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { Globe } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { Globe, LogIn } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getPublicDPP, publicDocumentUrl } from '../services/api';
 import DocumentList from '../components/DocumentList';
@@ -46,6 +46,12 @@ function PublicPassportPage() {
       {dpp && (
         <>
           <h1 style={{ margin: '16px 0 20px', fontSize: '1.8rem', wordBreak: 'break-word' }}>{dpp.title}</h1>
+          <div className="notice" style={{ marginBottom: '16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+            <span>{t('more_details')}</span>
+            <Link to={localStorage.getItem('token') ? `/open/${token}` : `/login?next=/open/${token}`} className="btn-primary">
+              <LogIn size={16} /> {t(localStorage.getItem('token') ? 'open_in_app' : 'login_for_more')}
+            </Link>
+          </div>
           <PassportDetails dpp={dpp} productId={dpp.product_id} />
           {dpp.documents.length > 0 && (
             <>
