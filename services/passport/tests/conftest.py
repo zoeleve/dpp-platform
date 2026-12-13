@@ -1,6 +1,28 @@
+import importlib.util
+import sys
+import types
+
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
+
+
+def _stand_in(name, function):
+    """Proprietary modules are not in git. Without them the rest is still tested."""
+    if name not in sys.modules and importlib.util.find_spec(name) is None:
+        module = types.ModuleType(name)
+        setattr(module, function, _unavailable)
+        module.STAND_IN = True
+        sys.modules[name] = module
+
+
+def _unavailable(*args, **kwargs):
+    raise NotImplementedError("Proprietary module, not part of this repository")
+
+
+_stand_in("app.utils.dpp_search_engine", "search_dpps")
+_stand_in("app.utils.generic_extractor", "auto_extract_fields")
+
 from app.main import app
 from app.events import publisher
 from app.configs.config import settings

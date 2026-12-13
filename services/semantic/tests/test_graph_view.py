@@ -1,4 +1,8 @@
 """The drawing built from a passport's RDF."""
+import sys
+
+import pytest
+
 from app.graph_view import build_view
 from app.snapshot import to_turtle
 
@@ -40,6 +44,8 @@ def test_types_and_names_are_not_drawn_and_equal_values_stay_apart():
     assert all(e["source"] in ids and e["target"] in ids for e in edges)
 
 
+@pytest.mark.skipif(getattr(sys.modules.get("app.rdf_converter"), "STAND_IN", False),
+                    reason="needs the proprietary RDF converter")
 def test_element_names_with_spaces_do_not_break_the_graph():
     result = build_view(to_turtle({
         "dpp_uuid": "p1", "title": "Pump", "is_published": False, "created_at": None,

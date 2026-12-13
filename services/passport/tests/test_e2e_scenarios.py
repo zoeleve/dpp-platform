@@ -1,5 +1,11 @@
+import sys
+
 import pytest
 from httpx import AsyncClient
+
+# Searches with the real engine, against the database of a running stack
+if getattr(sys.modules.get("app.utils.dpp_search_engine"), "STAND_IN", False):
+    pytest.skip("needs the proprietary search engine", allow_module_level=True)
 
 # Test Data
 TEST_DPP = {

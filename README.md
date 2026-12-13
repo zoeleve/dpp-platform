@@ -1,5 +1,7 @@
 # DPP Platform
 
+![tests](https://github.com/zoeleve/dpp-platform/actions/workflows/tests.yml/badge.svg)
+
 A platform for **Digital Product Passports (DPP)**: structured records that follow a product
 through its life, from manufacturing to recycling, based on the
 Asset Administration Shell (AAS) data model.
@@ -11,6 +13,9 @@ Asset Administration Shell (AAS) data model.
 - Share a published passport through a public link and QR code, readable without login
 - Explore each passport as an RDF graph and query published ones with SPARQL
 - Manage users and roles, in English or Greek
+
+> **This repository does not run as it is.** A few core modules are proprietary and left out
+> (see [Run](#run)). The screenshots below show the complete platform.
 
 ## Screenshots
 
@@ -126,6 +131,9 @@ docker compose exec auth pytest
 docker compose exec passport pytest
 docker compose exec semantic pytest
 ```
+
+GitHub Actions runs them on every push. There the proprietary modules are replaced by
+stand-ins, and the few tests that need the real ones are skipped.
 
 ## Maintenance
 

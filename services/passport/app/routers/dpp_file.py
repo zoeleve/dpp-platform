@@ -43,6 +43,11 @@ STATIC_DIR = Path("uploads/static")
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def imported_title(manufacturer, model_number) -> str:
+    name = " ".join(part for part in (manufacturer or "Unknown", model_number) if part)
+    return f"Imported AAS: {name}"
+
+
 def has_static_folder(dpp_uuid: str) -> bool:
     """True if extracted files are stored under this name."""
     return bool(dpp_uuid) and os.path.exists(STATIC_DIR / dpp_uuid)
@@ -208,7 +213,7 @@ async def upload_aasx(
         # Use system_uuid for file paths so they match the folder we create
         dpp_data_dict = update_file_paths(dpp_data_dict, system_uuid)
 
-        title = f"Imported AAS: {validated.manufacturer or 'Unknown'} {getattr(validated, 'model_number', '')}".strip()
+        title = imported_title(validated.manufacturer, validated.model_number)
 
         new_dpp = DPP(
             dpp_uuid=system_uuid,

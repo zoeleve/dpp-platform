@@ -11,14 +11,11 @@ function Register() {
     email: '',
     password: '',
     full_name: '',
-    role: 'VIEWER', 
-    subrole: '' 
+    role: 'VIEWER'
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false); // Changed to boolean
   const navigate = useNavigate();
-
-  const subroles = ["MANUFACTURER", "TECHNICIAN", "DISTRIBUTOR", "RECYCLER", "INSPECTOR", "CONSUMER", "AUDITOR", "PARTNER"];
 
   const handleChange = (e) => {
     setFormData({
@@ -152,20 +149,6 @@ function Register() {
                     />
                   </div>
                   
-                  {/* Subrole Selection */}
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', color: 'var(--text-primary)' }}>{t('subrole')} (Professional Capacity)</label>
-                    <select 
-                        name="subrole" 
-                        value={formData.subrole} 
-                        onChange={handleChange}
-                        required
-                    >
-                        <option value="" disabled>Select your profession</option>
-                        {subroles.map(r => <option key={r} value={r}>{r}</option>)}
-                    </select>
-                  </div>
-
                   <button type="submit" className="btn-primary" style={{ padding: '12px', fontSize: '1rem', marginTop: '10px' }}>
                     {t('register')}
                   </button>
