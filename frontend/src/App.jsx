@@ -10,6 +10,7 @@ import UserProfile from './pages/UserProfile';
 import UploadAASX from './pages/UploadAASX';
 import SparqlQuery from './pages/SparqlQuery';
 import PassportPage from './pages/PassportPage';
+import PublicPassportPage from './pages/PublicPassportPage';
 import Layout from './components/Layout';
 import './styles/App.css'; 
 
@@ -26,6 +27,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/p/:token" element={<PublicPassportPage />} />
         
         {/* All protected routes are now children of the Layout route */}
         <Route 

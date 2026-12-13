@@ -72,6 +72,11 @@ const ValueRenderer = ({ value }) => {
     if (IMAGE.test(text)) return <AuthImage path={text} name={name} />;
     if (PDF.test(text)) return <FileButton path={text} name={name} />;
   }
+  // The same files on the public page are open to anyone holding the link
+  if (text.startsWith('/dpp/public/')) {
+    if (IMAGE.test(text)) return <img src={text} alt={name} style={{ display: 'block', maxWidth: '200px', borderRadius: '4px' }} />;
+    return <a href={text} target="_blank" rel="noopener noreferrer">{name}</a>;
+  }
   if (/^https?:\/\//.test(text)) {
     return <a href={text} target="_blank" rel="noopener noreferrer" style={{ wordBreak: 'break-all' }}>{text}</a>;
   }

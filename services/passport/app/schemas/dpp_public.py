@@ -1,0 +1,34 @@
+from datetime import date
+from typing import Any, List, Optional
+
+from pydantic import BaseModel, ConfigDict
+
+
+class PublicLink(BaseModel):
+    token: Optional[str] = None
+    url: Optional[str] = None
+    can_manage: bool = False
+
+
+class PublicEvent(BaseModel):
+    """A lifecycle event as strangers see it: the role of who recorded it, not the name."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_type: str
+    occurred_on: date
+    actor_subrole: Optional[str] = None
+    location: Optional[str] = None
+    description: Optional[str] = None
+
+
+class PublicDPP(BaseModel):
+    title: str
+    product_id: str
+    manufacturer: Optional[Any] = None
+    model_number: Optional[Any] = None
+    serial_number: Optional[Any] = None
+    production_date: Optional[Any] = None
+    description: Optional[Any] = None
+    submodels: List[Any] = []
+    events: List[PublicEvent] = []

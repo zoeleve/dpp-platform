@@ -8,7 +8,8 @@ Accounts and login belong to [`auth`](../auth/README.md), graphs and SPARQL to
 
 ## API
 
-Every request needs a `Bearer` token issued by `auth`.
+Every request needs a `Bearer` token issued by `auth`, except those under
+`/dpp/public/`.
 
 | Method | Path | Description |
 |---|---|---|
@@ -21,6 +22,8 @@ Every request needs a `Bearer` token issued by `auth`.
 | `GET` | `/dpp/files/static/{uuid}/{path}` | Images and documents from an import |
 | `GET` | `/dpp/export/{id}`, `/{id}/pdf` | Export as JSON or PDF |
 | `GET` `POST` | `/dpp/json/{id}/events` | History; record a lifecycle event |
+| `GET` `POST` `DELETE` | `/dpp/json/{id}/public-link` | Read, create, disable the public link |
+| `GET` | `/dpp/public/{token}`, `/qr.svg`, `/files/{path}` | Public passport, its QR code and files (no login) |
 | `GET` | `/system/health`, `/logs`, `/config` | Admin only; through nginx under `/api/system/` |
 
 Swagger: http://localhost/docs
@@ -54,6 +57,17 @@ subrole may record its own kind:
 | inspector, auditor | inspection |
 
 Only the owner and admins see edits and withdrawals.
+
+## Public link
+
+Publishing shows a passport to logged-in users. It is visible to anyone only after the owner
+or an admin also creates a public link (`/p/{token}` in the app, also offered as a QR code).
+
+- The public page shows the product data, the files it refers to and the lifecycle events.
+  It leaves out usernames, notes and the change history.
+- Unpublishing closes the link; publishing again reopens the same one.
+- Disabling the link removes it for good: a new one gets a different address.
+- `PUBLIC_BASE_URL` sets the address written into QR codes.
 
 ## Events
 

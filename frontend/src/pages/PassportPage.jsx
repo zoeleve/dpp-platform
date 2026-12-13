@@ -1,71 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Edit, FileDown, FileText, Network } from 'lucide-react';
+import { ArrowLeft, Edit, FileDown, FileText, Network, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { getDPP, exportDPP, exportDPPPdf, getCurrentUser } from '../services/api';
 import { downloadBlob } from '../services/download';
 import GraphModal from '../components/GraphModal';
 import HistoryTimeline from '../components/HistoryTimeline';
-import ValueRenderer from '../components/ValueRenderer';
+import PassportDetails from '../components/PassportDetails';
+import PublicLinkModal from '../components/PublicLinkModal';
 
 const TABS = ['details', 'history'];
-
-const Field = ({ label, children }) => (
-  <div>
-    <div style={{ fontSize: '0.85rem', color: 'var(--secondary-color)', fontWeight: '600' }}>{label}</div>
-    <div style={{ marginTop: '4px', fontWeight: '500', wordBreak: 'break-word' }}>{children || '-'}</div>
-  </div>
-);
-
-const Details = ({ dpp }) => {
-  const { t } = useTranslation();
-  const description = dpp.description || dpp.dpp_data?.description || dpp.attributes?.description;
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <div className="card field-grid">
-        <Field label={t('product_id')}>{dpp.dpp_uuid || dpp.product_id}</Field>
-        <Field label={t('manufacturer')}>{dpp.manufacturer}</Field>
-        <Field label={t('model_number')}>{dpp.model_number}</Field>
-        <Field label={t('serial_number')}>{dpp.serial_number}</Field>
-        <Field label={t('production_date')}>{dpp.production_date}</Field>
-      </div>
-
-      {description && (
-        <div className="card" style={{ padding: '24px' }}>
-          <Field label={t('description')}>{description}</Field>
-        </div>
-      )}
-
-      {dpp.submodels?.length > 0 && (
-        <div>
-          <h3>{t('submodels')}</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {dpp.submodels.map((sm, index) => (
-              <div key={index} className="card" style={{ padding: '20px' }}>
-                <h4 style={{ margin: 0 }}>{sm.idShort || `Submodel #${index + 1}`}</h4>
-                {sm.semanticId && <div style={{ fontSize: '0.8rem', color: 'var(--secondary-color)', wordBreak: 'break-all' }}>{sm.semanticId}</div>}
-                {Object.keys(sm.submodelElements || {}).length > 0 ? (
-                  <dl className="element-list">
-                    {Object.entries(sm.submodelElements).map(([key, value]) => (
-                      <div key={key} style={{ display: 'contents' }}>
-                        <dt>{key}</dt>
-                        <dd><ValueRenderer value={value} /></dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : (
-                  <p style={{ color: '#94a3b8' }}>{t('no_elements')}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 function PassportView({ id }) {
   const { t } = useTranslation();
@@ -73,6 +18,7 @@ function PassportView({ id }) {
   const [dpp, setDpp] = useState(null);
   const [error, setError] = useState(false);
   const [showGraph, setShowGraph] = useState(false);
+  const [showLink, setShowLink] = useState(false);
 
   const tab = TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'details';
   const user = getCurrentUser();
@@ -116,6 +62,7 @@ function PassportView({ id }) {
           </span>
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button onClick={() => setShowLink(true)} className="btn-secondary"><QrCode size={16} /> QR</button>
           <button onClick={() => setShowGraph(true)} className="btn-secondary"><Network size={16} /> {t('graph')}</button>
           <button onClick={() => download(exportDPP, 'json', 'application/json')} className="btn-secondary"><FileDown size={16} /> {t('export_json')}</button>
           <button onClick={() => download(exportDPPPdf, 'pdf', 'application/pdf')} className="btn-secondary"><FileText size={16} /> {t('export_pdf')}</button>
@@ -131,8 +78,9 @@ function PassportView({ id }) {
         ))}
       </div>
 
-      {tab === 'details' ? <Details dpp={dpp} /> : <HistoryTimeline dppId={dpp.id} />}
+      {tab === 'details' ? <PassportDetails dpp={dpp} productId={dpp.dpp_uuid || dpp.product_id} /> : <HistoryTimeline dppId={dpp.id} />}
 
+      {showLink && <PublicLinkModal dpp={dpp} onClose={() => setShowLink(false)} />}
       {showGraph && <GraphModal dppId={dpp.id} onClose={() => setShowGraph(false)} />}
     </div>
   );

@@ -7,6 +7,7 @@ Asset Administration Shell (AAS) data model.
 - Create and edit passports, or import them from `.aasx` files
 - Search, publish and export them as JSON or PDF
 - Trace each product: change history and lifecycle events such as repair or recycling
+- Share a published passport through a public link and QR code, readable without login
 - Explore each passport as an RDF graph and query published ones with SPARQL
 - Manage users and roles, in English or Greek
 
@@ -77,6 +78,15 @@ Requires Docker.
    ```powershell
    docker compose exec postgres psql -U dpp -d auth -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"
    ```
+
+A QR code holds the address you opened the app with, so one made on `http://localhost`
+works only on this computer. To scan it from a phone, put your computer's network address
+in a `.env` file next to `docker-compose.yaml` before creating the code, and run
+`docker compose up -d` again:
+
+```
+PUBLIC_BASE_URL=http://192.168.1.10
+```
 
 | | URL |
 |---|---|

@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     # Events for other services
     REDIS_URL: str = "redis://localhost:6379/0"
 
+    # Address printed in QR codes. Empty: the address the request came to
+    PUBLIC_BASE_URL: str = ""
+
     LOG_LEVEL: str
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

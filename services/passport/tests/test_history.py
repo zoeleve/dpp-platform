@@ -47,6 +47,9 @@ class AsyncSessionAdapter:
     async def commit(self):
         self.session.commit()
 
+    async def delete(self, obj):
+        self.session.delete(obj)
+
     async def refresh(self, obj):
         self.session.refresh(obj)
 

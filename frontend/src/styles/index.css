@@ -313,3 +313,10 @@ a.btn-primary:hover { color: white; }
 .timeline { list-style: none; margin: 0; padding: 0 0 0 20px; border-left: 2px solid var(--border-color); }
 .timeline > li { position: relative; padding: 0 0 24px; }
 .timeline > li::before { content: ''; position: absolute; left: -27px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary-color); }
+
+/* Public link and public passport page */
+.modal-backdrop { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.6); }
+.modal-box { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 420px; max-height: 100%; overflow: auto; padding: 24px; box-sizing: border-box; border-radius: 12px; background: white; }
+.qr-image { width: 220px; height: 220px; background: white; }
+.link-button { background: none; border: none; padding: 0; font-size: 0.85rem; text-decoration: underline; color: var(--danger-hover); }
+.public-page { width: 100%; max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; box-sizing: border-box; text-align: left; }

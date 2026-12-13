@@ -114,6 +114,12 @@ export const exportDPPPdf = (dpp_id) => api.get(`/dpp/export/${dpp_id}/pdf`, { r
 export const getDPPHistory = (dpp_id) => api.get(`/dpp/json/${dpp_id}/events`);
 export const addDPPEvent = (dpp_id, event) => api.post(`/dpp/json/${dpp_id}/events`, event);
 
+// Public link and QR code
+export const getPublicLink = (dpp_id) => api.get(`/dpp/json/${dpp_id}/public-link`);
+export const createPublicLink = (dpp_id) => api.post(`/dpp/json/${dpp_id}/public-link`);
+export const deletePublicLink = (dpp_id) => api.delete(`/dpp/json/${dpp_id}/public-link`);
+export const getPublicDPP = (token) => api.get(`/dpp/public/${token}`);
+
 // Imported files need the token, so a plain <img src> or link cannot load them
 export const getDPPFile = (path) => api.get(path, { responseType: 'blob' });
 
