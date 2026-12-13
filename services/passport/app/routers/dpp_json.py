@@ -18,6 +18,7 @@ from app.schemas.dpp import (
     SearchMode
 )
 from app.utils.auth import require_writer
+from app.utils.history import changes_between, record, snapshot
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
 from app.routers.dpp_file import has_static_folder
@@ -107,6 +108,8 @@ async def create_dpp(
     )
     
     db.add(new_dpp)
+    await db.flush()  # assigns the id the history entry points to
+    record(db, new_dpp, current_user, "created")
     await db.commit()
     await db.refresh(new_dpp)
 
@@ -146,6 +149,7 @@ async def update_dpp(
         raise HTTPException(status_code=403, detail="Not authorized to edit this DPP")
 
     update_dict = update_data.dict(exclude_unset=True)
+    before = snapshot(dpp)
 
     # Handle specific column updates
     if "title" in update_dict:
@@ -178,6 +182,10 @@ async def update_dpp(
         current_data = dict(dpp.dpp_data) if dpp.dpp_data else {}
         current_data.update(update_dict)
         dpp.dpp_data = current_data
+
+    changes = changes_between(before, snapshot(dpp))
+    if changes:
+        record(db, dpp, current_user, "updated", changes=changes)
 
     await db.commit()
     await db.refresh(dpp)
@@ -213,6 +221,7 @@ async def publish_dpp(
 
     dpp.is_published = True
     db.add(dpp)
+    record(db, dpp, current_user, "published")
     await db.commit()
     await db.refresh(dpp)
 
@@ -251,6 +260,7 @@ async def unpublish_dpp(
 
     dpp.is_published = False
     db.add(dpp)
+    record(db, dpp, current_user, "unpublished")
     await db.commit()
     await db.refresh(dpp)
 

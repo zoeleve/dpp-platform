@@ -292,3 +292,24 @@ textarea:focus {
     display: none;
   }
 }
+
+/* Passport page */
+a.btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 0.6em 1.2em; border-radius: 6px; font-size: 0.9em; font-weight: 600; text-decoration: none; }
+a.btn-primary:hover { color: white; }
+.page-error { color: var(--danger-hover); }
+.status-pill { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; background: var(--secondary-light); color: var(--secondary-hover); }
+.status-pill.published { background: var(--success-light); color: #065f46; }
+.tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border-color); }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 16px; font-weight: 600; color: var(--text-secondary); }
+.tab.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+.field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; padding: 24px; }
+.element-list { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 8px 24px; margin: 16px 0 0; }
+.element-list dt { color: var(--secondary-color); font-weight: 500; overflow-wrap: anywhere; }
+.element-list dd { margin: 0; }
+.file-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; background: var(--primary-light); color: var(--primary-color); }
+.event-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.event-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 0.9rem; }
+.event-form-wide { grid-column: 1 / -1; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 20px; border-left: 2px solid var(--border-color); }
+.timeline > li { position: relative; padding: 0 0 24px; }
+.timeline > li::before { content: ''; position: absolute; left: -27px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary-color); }

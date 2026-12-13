@@ -20,6 +20,7 @@ Every request needs a `Bearer` token issued by `auth`.
 | `POST` | `/dpp/files/upload` | Import an `.aasx` or `.zip` file |
 | `GET` | `/dpp/files/static/{uuid}/{path}` | Images and documents from an import |
 | `GET` | `/dpp/export/{id}`, `/{id}/pdf` | Export as JSON or PDF |
+| `GET` `POST` | `/dpp/json/{id}/events` | History; record a lifecycle event |
 | `GET` | `/system/health`, `/logs`, `/config` | Admin only; through nginx under `/api/system/` |
 
 Swagger: http://localhost/docs
@@ -34,6 +35,26 @@ Swagger: http://localhost/docs
 
 The role comes from the token, so a role change applies from the next login.
 
+## History
+
+Every passport keeps a history. Creating, editing (field by field), publishing and
+unpublishing are recorded by the service. People add lifecycle events: production,
+transport, repair, recycling, inspection or a note. Entries are never edited, and are
+removed only when the passport itself is deleted.
+
+The owner and admins may record any event. On a published passport, a `user` with a
+subrole may record its own kind:
+
+| Subrole | Event |
+|---|---|
+| manufacturer | production |
+| distributor | transport |
+| technician | repair |
+| recycler | recycling |
+| inspector, auditor | inspection |
+
+Only the owner and admins see edits and withdrawals.
+
 ## Events
 
 After each change it publishes to the Redis stream `dpp.events`
@@ -46,7 +67,7 @@ app/
 ├── configs/   settings and roles
 ├── db/        database engine and session
 ├── events/    publishing to Redis
-├── models/    DPP table, and the identity read from a token
+├── models/    DPP and history tables, and the identity read from a token
 ├── routers/   API routes
 ├── schemas/   Pydantic schemas
 └── utils/     token verification, access rules, logging

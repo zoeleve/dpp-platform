@@ -29,7 +29,8 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
             detail="Account is deactivated. Please contact admin."
         )
 
-    access_token = create_access_token(data={"sub": user.username, "user_id": user.id, "role": user.role})
+    access_token = create_access_token(data={"sub": user.username, "user_id": user.id, "role": user.role,
+                                             "subrole": user.subrole})
     return {"access_token": access_token, "token_type": "bearer"}
 
 

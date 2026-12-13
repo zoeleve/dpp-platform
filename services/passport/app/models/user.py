@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Optional
 
 from app.configs.roles import Role
 
@@ -9,3 +10,4 @@ class User:
     id: int
     username: str
     role: Role
+    subrole: Optional[str] = None

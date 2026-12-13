@@ -110,6 +110,13 @@ export const unpublishDPP = (dpp_id) => api.put(`/dpp/json/${dpp_id}/unpublish`)
 export const exportDPP = (dpp_id) => api.get(`/dpp/export/${dpp_id}`, { responseType: 'blob' });
 export const exportDPPPdf = (dpp_id) => api.get(`/dpp/export/${dpp_id}/pdf`, { responseType: 'blob' });
 
+// History and lifecycle events
+export const getDPPHistory = (dpp_id) => api.get(`/dpp/json/${dpp_id}/events`);
+export const addDPPEvent = (dpp_id, event) => api.post(`/dpp/json/${dpp_id}/events`, event);
+
+// Imported files need the token, so a plain <img src> or link cannot load them
+export const getDPPFile = (path) => api.get(path, { responseType: 'blob' });
+
 // Fetch RDF Graph Data
 export const getDPPGraph = (dpp_id) => api.get(`/dpp/sparql/graph/${dpp_id}`);
 

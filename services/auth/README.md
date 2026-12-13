@@ -9,7 +9,7 @@ Users, login and roles. Owns the `auth` database and the private signing key.
 
 Swagger: http://localhost:8002/docs
 
-- Signs RS256 tokens with `sub`, `user_id`, `role`. Other services only get the public key.
+- Signs RS256 tokens with `sub`, `user_id`, `role`, `subrole`. Other services only get the public key.
 - Deactivating a user blocks login and `/users` at once. Other services accept the old token until it expires.
 - Deleting a user leaves their DPPs in place; an admin can still manage them.
 

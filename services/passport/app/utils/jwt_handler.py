@@ -12,7 +12,8 @@ security = HTTPBearer()
 async def get_current_active_user(credentials: HTTPAuthorizationCredentials = Depends(security)) -> User:
     try:
         payload = decode_access_token(credentials.credentials)
-        return User(id=payload["user_id"], username=payload["sub"], role=Role(payload.get("role")))
+        return User(id=payload["user_id"], username=payload["sub"], role=Role(payload.get("role")),
+                    subrole=payload.get("subrole"))
     except (JWTError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

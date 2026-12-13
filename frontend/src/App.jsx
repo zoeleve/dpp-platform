@@ -9,6 +9,7 @@ import UserManagement from './pages/UserManagement';
 import UserProfile from './pages/UserProfile';
 import UploadAASX from './pages/UploadAASX';
 import SparqlQuery from './pages/SparqlQuery';
+import PassportPage from './pages/PassportPage';
 import Layout from './components/Layout';
 import './styles/App.css'; 
 
@@ -37,6 +38,7 @@ function App() {
         >
           <Route index element={<Navigate to="/dashboard" />} />
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="passports/:id" element={<PassportPage />} />
           <Route path="create-dpp" element={<CreateDPP />} />
           <Route path="edit-dpp/:id" element={<EditDPP />} /> {/* Add Edit Route */}
           <Route path="upload-aasx" element={<UploadAASX />} />

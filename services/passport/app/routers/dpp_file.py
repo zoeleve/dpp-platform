@@ -19,6 +19,7 @@ from app.events.publisher import publish_dpp_upserted
 from app.schemas.dpp import DPPBase
 from app.utils.generic_extractor import auto_extract_fields
 from app.utils.auth import require_writer
+from app.utils.history import record
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
 from app.configs.roles import Role
@@ -227,6 +228,8 @@ async def upload_aasx(
         shutil.move(str(extract_dir), str(target_dir))
 
         db.add(new_dpp)
+        await db.flush()
+        record(db, new_dpp, current_user, "created")
         await db.commit()
         await db.refresh(new_dpp)
         await publish_dpp_upserted(new_dpp)
