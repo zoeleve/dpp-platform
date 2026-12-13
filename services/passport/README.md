@@ -26,9 +26,13 @@ Swagger: http://localhost/docs
 
 ## Access
 
-Admins see and change everything. Others see published passports and their own, and change
-only their own. The frontend hides creating and uploading from viewers, but this service
-does not enforce that yet.
+| Role | Can |
+|---|---|
+| `admin` | See and change everything |
+| `user` | See published passports and their own; create, and change their own |
+| `viewer` | Only read; every change is refused with 403 |
+
+The role comes from the token, so a role change applies from the next login.
 
 ## Events
 

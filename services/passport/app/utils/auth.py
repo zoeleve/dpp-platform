@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException, status
 
+from app.configs.roles import Role
 from app.utils.jwt_handler import get_current_active_user
 
 
@@ -12,3 +13,7 @@ def role_checker(*allowed_roles):
             )
         return current_user
     return wrapper
+
+
+# Viewers are read-only: every route that changes a DPP depends on this
+require_writer = role_checker(Role.ADMIN, Role.USER)

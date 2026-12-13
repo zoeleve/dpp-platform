@@ -18,6 +18,7 @@ from app.models.user import User
 from app.events.publisher import publish_dpp_upserted
 from app.schemas.dpp import DPPBase
 from app.utils.generic_extractor import auto_extract_fields
+from app.utils.auth import require_writer
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
 from app.configs.roles import Role
@@ -81,7 +82,7 @@ async def get_static_file(
 async def upload_aasx(
     file: UploadFile = File(...), 
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_writer)
 ):
     """
     Upload and process a .aasx or .zip file containing DPP data.

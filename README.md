@@ -70,7 +70,8 @@ Requires Docker.
    ```
 
 3. `docker compose up`
-4. Open http://localhost, sign up, then make the first admin and log in again:
+4. Open http://localhost and sign up. New accounts are read-only viewers; an admin grants
+   more. Make the first admin like this, then log in again:
 
    ```powershell
    docker compose exec postgres psql -U dpp -d auth -c "UPDATE users SET role='ADMIN' WHERE username='<your username>';"

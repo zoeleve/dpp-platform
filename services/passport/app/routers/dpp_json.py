@@ -17,6 +17,7 @@ from app.schemas.dpp import (
     SearchResponse,
     SearchMode
 )
+from app.utils.auth import require_writer
 from app.utils.jwt_handler import get_current_active_user
 from app.utils.dpp_access import ensure_can_view
 from app.routers.dpp_file import has_static_folder
@@ -73,7 +74,7 @@ async def get_dpp_stats(
 async def create_dpp(
     dpp: DPPCreate, 
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_writer)
 ):
     dpp_dict = dpp.dict()
     
@@ -134,7 +135,7 @@ async def update_dpp(
     dpp_id: int, 
     update_data: DPPUpdate, 
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_writer)
 ):
     dpp = await db.get(DPP, dpp_id)
     if not dpp:
@@ -190,7 +191,7 @@ async def update_dpp(
 async def publish_dpp(
         dpp_id: int,
         db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_active_user)
+        current_user: User = Depends(require_writer)
 ):
     """
     Publishes a DPP, making it discoverable via search by non-owners.
@@ -228,7 +229,7 @@ async def publish_dpp(
 async def unpublish_dpp(
         dpp_id: int,
         db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_active_user)
+        current_user: User = Depends(require_writer)
 ):
     """
     Unpublishes a DPP, hiding it from non-owner search results.
@@ -266,7 +267,7 @@ async def unpublish_dpp(
 async def delete_dpp(
     dpp_id: int, 
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_writer)
 ):
     dpp = await db.get(DPP, dpp_id)
     if not dpp:

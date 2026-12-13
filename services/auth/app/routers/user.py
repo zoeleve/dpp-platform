@@ -96,37 +96,23 @@ async def create_user(
     email: EmailStr = Form(...),
     full_name: str = Form(None),
     password: str = Form(...),
-    role: Role = Form(Role.USER),
-    subrole: Optional[UserSubRole] = Form(None),
+    role: Role = Form(Role.VIEWER),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Public Sign Up.
-    RESTRICTIONS:
-    - Cannot create ADMIN accounts.
-    - Cannot create MANUFACTURER subroles (requires verification).
+    Always creates a read-only Viewer. Only an Admin can grant more.
     """
-    # SECURITY: Prevent Admin creation
-    if role == Role.ADMIN:
+    if role != Role.VIEWER:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, 
-            detail="Admin creation is not allowed via public registration."
-        )
-    
-    # SECURITY: Prevent Manufacturer creation (optional, but good practice)
-    if subrole == UserSubRole.MANUFACTURER:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, 
-            detail="Manufacturer accounts must be created by an Admin."
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Public registration creates viewer accounts only."
         )
 
     result = await db.execute(select(User).filter(User.email == email))
     existing_user = result.scalar_one_or_none()
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
-
-    if subrole == "" or role == Role.VIEWER:
-        subrole = None
 
     hashed_pw = hash_password(password)
 
@@ -135,8 +121,7 @@ async def create_user(
         email=email,
         full_name=full_name,
         hashed_password=hashed_pw,
-        role=role.value,
-        subrole=subrole.value if subrole else None,
+        role=Role.VIEWER.value,
     )
 
     db.add(new_user)
@@ -213,10 +198,10 @@ async def update_user(
 
     # Update fields dynamically
     for field, value in user_update.model_dump(exclude_unset=True).items():
-        # SECURITY: Prevent users from promoting themselves to ADMIN
-        if field == "role" and value == Role.ADMIN and current_user.role != Role.ADMIN:
-             raise HTTPException(status_code=403, detail="You cannot promote yourself to Admin.")
-             
+        # SECURITY: only an Admin grants permissions
+        if field in ("role", "subrole") and current_user.role != Role.ADMIN and value != getattr(user, field):
+            raise HTTPException(status_code=403, detail="Only an Admin can change role or subrole.")
+
         setattr(user, field, value)
 
     await db.commit()
